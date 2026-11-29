@@ -246,6 +246,35 @@ def test_dynamic_sampling_update_probe_and_resumption(task, tmp_path):
     assert [x["step"] for x in result["checkpoints"]] == [2]
 
 
+def test_scheduled_checkpoint_and_recovery_before_next_save(task, tmp_path):
+    class ConstantBackend(LocalBackend):
+        async def sample(self, prompt, count, seed):
+            return [completion(1)] * count
+
+        async def save(self, index):
+            return dict(await super().save(index), stored_weight=self.weights)
+
+        async def reload_checkpoint(self, checkpoint):
+            self.weights = checkpoint["stored_weight"]
+
+    settings = Settings(steps=2, group_size=2, groups_per_step=1, max_attempts_per_step=3,
+                        eval_samples=1, sampling="batched", checkpoint_every=1,
+                        eval_every=2, curriculum=((0., {"A": 1.}),))
+    dev = dict(task, split="development", task_id="dev-example")
+    first, retried, final = (tmp_path/name for name in ("first.json", "retry.json", "final.json"))
+    for path, fail_update, resume in ((first, 2, None), (retried, 1, first)):
+        with pytest.raises(RuntimeError, match="simulated remote failure"):
+            asyncio.run(train(settings, [task], [dev], path, backend=LocalBackend(settings, fail_update),
+                              resume=resume, save_scheduled=True))
+    interrupted = json.loads(retried.read_text())["run"]
+    assert interrupted["checkpoints"] == [] and interrupted["original_checkpoint"]["step"] == 1
+    result = asyncio.run(train(settings, [task], [dev], final, backend=ConstantBackend(settings),
+                               resume=retried, save_scheduled=True))
+    assert result["status"] == "completed" and result["optimizer_updates"] == 0
+    assert [c["step"] for c in result["checkpoints"]] == [2]
+    assert result["prior_sampled_completions"] == interrupted["sampled_completions"]+interrupted["prior_sampled_completions"]
+
+
 def test_harbor_runs_the_same_verifier_and_keeps_rewards_out_of_agent_context(task, tmp_path):
     root = tmp_path/"harbor"
     export_harbor([task], root, phase="training")

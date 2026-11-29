@@ -347,16 +347,16 @@ def resume_state(path, settings, inputs, provenance_data):
     if (old["mode"] != "train" or old["model"] != MODEL or old["settings"] != settings.model_dump(mode="json")
             or old["inputs"] != inputs or old["provenance"]["source_hashes"] != provenance_data["source_hashes"]):
         raise ValueError("resume requires the same data, schedule, settings and source files")
-    if not old["checkpoints"]:
+    checkpoint = old["checkpoints"][-1] if old["checkpoints"] else old.get("original_checkpoint")
+    if checkpoint is None:
         raise ValueError("run has no recoverable optimizer checkpoint")
-    checkpoint = old["checkpoints"][-1]
     if checkpoint["step"] >= settings.steps:
         raise ValueError("the checkpoint already reached the requested schedule length")
     return checkpoint, dict(prior_estimated_token_spend_usd=old["estimated_token_spend_usd"]+old.get("prior_estimated_token_spend_usd", 0.),
                            prior_sampled_completions=old["sampled_completions"]+old.get("prior_sampled_completions", 0))
 
 
-async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=None):
+async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=None, save_scheduled=False):
     if not train_tasks or not dev_tasks or any(t["split"] != "train" for t in train_tasks) or any(
             t["split"] != "development" for t in dev_tasks):
         raise ValueError("training requires disjoint train and development task lists")
@@ -443,16 +443,19 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
             else:
                 rec["skipped"] = "insufficient informative groups"
             final = step+1 == settings.steps
-            if updates and ((step+1) % settings.checkpoint_every == 0 or final):
+            if (updates or save_scheduled) and ((step+1) % settings.checkpoint_every == 0 or final):
                 saved = await backend.save(step+1)
                 if settings.curriculum is None:
                     saved["curriculum_history"] = history
+                if save_scheduled:
+                    saved["verification_probe"] = probe or (checkpoint or {}).get("verification_probe")
                 ledger.data["checkpoints"].append(saved)
                 ledger.flush()
             if (step+1) % settings.eval_every == 0 or final:
                 await dev_evaluate(ledger, backend, dev_tasks, step+1)
-        if ledger.data["checkpoints"]:
-            p, c = probe["prompt_tokens"], probe["completion_tokens"]
+        verification_probe = probe or ((checkpoint or {}).get("verification_probe") if save_scheduled else None)
+        if ledger.data["checkpoints"] and verification_probe:
+            p, c = verification_probe["prompt_tokens"], verification_probe["completion_tokens"]
             ledger.reserve(prefill=2*(len(p)+len(c)))
             final_likelihoods = await backend.probe(p, c)
             await backend.reload_checkpoint(ledger.data["checkpoints"][-1])
@@ -460,11 +463,11 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
             ledger.data["checkpoint_reload_probe"] = dict(logprobs=reloaded, before_reload=final_likelihoods,
                 max_abs_delta=max(abs(a-b) for a, b in zip(final_likelihoods, reloaded, strict=True)))
         reload_ok = ledger.data.get("checkpoint_reload_probe", {}).get("max_abs_delta", math.inf) < .02
-        moved = bool(probe and probe["max_abs_delta"] > 1e-6)
+        moved = bool(verification_probe and verification_probe["max_abs_delta"] > 1e-6)
         ledger.data["probability_shift_verified"] = moved
         # A matched control can legitimately have a zero-gradient first step.
         # The one-step smoke specifically requires a changed completion probability.
-        ledger.data["status"] = ("completed" if updates and reload_ok and (moved or settings.steps > 1) else
+        ledger.data["status"] = ("completed" if verification_probe and reload_ok and (moved or settings.steps > 1) else
                                  "update_unverified" if updates else "no_learning_signal")
     except Exception as exc:
         ledger.data.update(status="authentication_unavailable" if isinstance(exc, AuthenticationUnavailable) else "failed",
