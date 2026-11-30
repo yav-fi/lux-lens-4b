@@ -5,19 +5,33 @@ import random
 import runpy
 import sys
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 
-from lux_frontier.v2.benchmark import load_replay_details, load_tasks, write_json
-from lux_frontier.v2.grading import grade, load_envelope, submit
+from lux_frontier.optical_engine import InvalidBuild
+from lux_frontier.v2.benchmark import (
+    load_replay_details,
+    load_tasks,
+    validate_splits,
+    write_envelope,
+    write_json,
+)
+from lux_frontier.v2.grading import digest, grade, load_envelope, submit
+from lux_frontier.v2.optics import Lens, Requirements, failures, measurements
 
 p = runpy.run_path("research/matched40/pilot.py")
 v25 = Path("outputs/v25/matched40")
-v26 = Path("outputs/v26/contrast")
+v26 = Path("outputs/v26/expanded")
+registry = v26 / "expanded-data.json"
 settings_v25 = p["settings"]
+legacy_data = p["data"]
 classes = ("pure", "mixed", "bridge")
 arms = ("untouched", *p["ARMS"])
+mix = (2, 3, 3)
+max_rounds = 60
+optimizer_milestones = (30, 36)
 
 
 def graded(task, phase):
@@ -64,6 +78,165 @@ def category(task):
     )
 
 
+def physical_key(candidate):
+    design = candidate["prescription"]
+    scale = design["sensor_z_mm"]
+    geometry = [
+        *design["radii_mm"],
+        *design["spacings_mm"],
+        *design["clear_semidiameters_mm"],
+        design["stop_diameter_mm"],
+    ]
+    return digest(
+        [
+            design["stop_surface"],
+            design["glasses"],
+            [round(v / scale, 7) for v in geometry],
+        ]
+    )
+
+
+def repeat_nominal(task):
+    brief = Requirements.model_validate(task["brief"])
+    deltas = []
+    for row in task["outcomes"].values():
+        try:
+            high = measurements(
+                Lens.model_validate(row["refined_prescription"]), brief, 256
+            )
+        except InvalidBuild:
+            return None
+        if (not failures(high, brief)) != row["nominal_pass"]:
+            return None
+        deltas.extend(
+            abs(a["mtf_fraction"] - b["mtf_fraction"])
+            for a, b in zip(
+                high["metrics"]["mtf"], row["final"]["metrics"]["mtf"], strict=True
+            )
+        )
+    return max(deltas)
+
+
+def qualify(sources, workers):
+    p["require"](not registry.exists(), "expansion registry already frozen")
+    old, dev, protocol = legacy_data()
+    existing = {physical_key(c) for t in old + dev for c in t["candidates"]}
+    records, rejected, groups, specs, streams = {}, {}, set(), set(), set()
+    seen, candidates = set(), []
+    for source in sources:
+        manifest = load_envelope(source, "manifest")
+        p["require"](
+            manifest["protocol"] == protocol
+            and all(r["split"] == "train" for r in manifest["task_index"]),
+            "expansion manifest must be train-only and use the frozen protocol",
+        )
+        for task in load_tasks(source, split="train"):
+            task_id = task["task_id"]
+            p["require"](task_id not in seen, "overlapping expansion source")
+            seen.add(task_id)
+            pairs = contrasts(task, "training")
+            straddling = [pair for pair in pairs if pair["straddles_in_both"]]
+            if task["capability"] and straddling:
+                candidates.append((task, source, pairs, straddling))
+            else:
+                rejected[task_id] = (
+                    "no replicated threshold-straddling contrast with reward spread"
+                )
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        deltas = pool.map(repeat_nominal, (item[0] for item in candidates))
+        for (task, source, pairs, straddling), delta in zip(
+            candidates, deltas, strict=True
+        ):
+            task_id = task["task_id"]
+            if delta is None:
+                rejected[task_id] = "nominal feasibility changed at 256 samples"
+                continue
+            keys = {physical_key(c) for c in task["candidates"]}
+            spec = digest(
+                {
+                    k: v
+                    for k, v in task["brief"].items()
+                    if k not in {"brief_id", "manufacturing_tolerance_profile_ref"}
+                }
+            )
+            stream = int(digest([task["group"], "errors"])[:8], 16)
+            p["require"](
+                len(keys) == 8
+                and not keys & existing
+                and task["group"] not in groups
+                and spec not in specs
+                and stream not in streams,
+                "duplicate physical design, brief or draw stream in the expansion",
+            )
+            check_streams(task, source, pairs)
+            groups.add(task["group"])
+            specs.add(spec)
+            streams.add(stream)
+            existing.update(keys)
+            records[task_id] = {
+                "source": str(source),
+                "sha256": digest(task),
+                "category": category(task),
+                "ancestry": p["ancestry"](task),
+                "max_nominal_mtf_delta_256": delta,
+                "strongest_replicated_yield_gap": max(
+                    min(pair["validation_gap"], pair["construction_gap"])
+                    for pair in straddling
+                ),
+            }
+    prior = sum(bool(contrasts(t, "training")) for t in old)
+    summary = {
+        "legacy_qualified": len(old),
+        "legacy_contrasts": prior,
+        "new_contrasts": len(records),
+        "new_by_category": dict(Counter(r["category"] for r in records.values())),
+        "new_by_ancestry": dict(Counter(r["ancestry"] for r in records.values())),
+        "new_physical_prescriptions": 8 * len(records),
+        "max_nominal_mtf_delta_256": max(
+            (r["max_nominal_mtf_delta_256"] for r in records.values()), default=None
+        ),
+        "median_strongest_replicated_yield_gap": median(
+            [r["strongest_replicated_yield_gap"] for r in records.values()]
+        )
+        if records
+        else None,
+    }
+    print(summary)
+    p["require"](
+        len(records) >= 2 * prior,
+        "need more physically independent replicated contrasts before freezing",
+    )
+    write_envelope(
+        registry,
+        {
+            "records": records,
+            "rejected": rejected,
+            "summary": summary,
+            "sources": [str(s) for s in sources],
+        },
+        "expansion",
+    )
+
+
+def data():
+    train, dev, protocol = legacy_data()
+    expansion = load_envelope(registry, "expansion")
+    records = expansion["records"]
+    extra = [
+        t
+        for source in expansion["sources"]
+        for t in load_tasks(source, split="train")
+        if t["task_id"] in records
+    ]
+    p["require"](
+        len(extra) == len(records)
+        and all(digest(t) == records[t["task_id"]]["sha256"] for t in extra),
+        "qualified expansion differs from frozen records",
+    )
+    validate_splits(train + extra + dev)
+    return train + extra, dev, protocol
+
+
 def check_streams(task, source, pairs, phase="training"):
     replay = load_replay_details(source, task)
     for pair in pairs:
@@ -101,15 +274,26 @@ def settings():
     s, sample = settings_v25()
     return s.model_copy(
         update={
-            "steps": 24,
-            "checkpoint_every": 6,
-            "eval_every": 6,
+            "steps": max_rounds,
+            "checkpoint_every": 12,
+            "eval_every": 12,
             "group_size": 12,
             "temperature": 1.50,
-            "max_completions": 3000,
-            "budget_usd": 24.0,
+            "max_prompt_tokens": 3200,
+            "max_completions": 6400,
+            "budget_usd": 36.0,
         }
     ), sample
+
+
+def exploration_schedule(s):
+    # Interleave temperatures within a round so both can contribute before
+    # the four-group admission limit. Later rounds retain the cooler lane.
+    phases = ((1.40, 1.65), (1.50, 1.70), (1.55, 1.75))
+    return [
+        [phases[step // 20][(step + i) % 2] for i in range(s.max_attempts_per_step)]
+        for step in range(s.steps)
+    ]
 
 
 def schedule_plan(train, s):
@@ -125,7 +309,7 @@ def schedule_plan(train, s):
     for step in range(s.steps):
         pool = []
         lineages = Counter()
-        for k, number in zip(classes, (1, 4, 3), strict=True):
+        for k, number in zip(classes, mix, strict=True):
             for _ in range(number):
                 q = pending[k]
                 if not q:
@@ -166,13 +350,69 @@ def schedule_plan(train, s):
     return steps, early, seen
 
 
+def coverage_sensitivity(tasks, types, schedule):
+    rng = random.Random(17291)
+    results = {}
+    for arm in ("yield", "nominal", "random"):
+        by_rate = {}
+        for rate in (0.10, 0.15, 0.20):
+            simulations = []
+            for _ in range(500):
+                updates, used = 0, set()
+                for round_ in schedule:
+                    eligible = [
+                        i
+                        for i, _ in round_["order"]
+                        if (arm != "nominal" or types[i] != "pure")
+                        and rng.random() < rate
+                    ]
+                    if eligible:
+                        updates += 1
+                        used.update(eligible[:4])
+                    if updates == max(optimizer_milestones):
+                        break
+                ancestries = {p["ancestry"](tasks[i]) for i in used}
+                simulations.append(
+                    (
+                        updates,
+                        len(used),
+                        sum(
+                            p["ancestry"](tasks[i]).startswith("lux-v26-independent:")
+                            for i in used
+                        ),
+                        len(ancestries),
+                    )
+                )
+            by_rate[str(rate)] = {
+                "mean_updates": mean(r[0] for r in simulations),
+                "share_reaching_30": mean(r[0] >= 30 for r in simulations),
+                "share_reaching_36": mean(r[0] >= 36 for r in simulations),
+                "mean_distinct_briefs": mean(r[1] for r in simulations),
+                "mean_new_briefs": mean(r[2] for r in simulations),
+                "mean_ancestries": mean(r[3] for r in simulations),
+            }
+        results[arm] = by_rate
+    return {
+        "assumption": "Independent group eligibility at the stated rate across eligible strata; nominal pure groups cannot contribute. Scenario model, no prior credit for hotter sampling.",
+        "by_arm": results,
+    }
+
+
 def schedule_summary(train, schedule):
     tasks = {t["task_id"]: t for t in train}
     used = [i for step in schedule for i, _ in step["order"]]
+    expansion = load_envelope(registry, "expansion")
+    p["require"](
+        set(expansion["records"]) <= set(used),
+        "a qualified new brief is missing from training",
+    )
     types = {i: category(t) for i, t in tasks.items()}
     source_by_id = {
         row["id"]: source
-        for source in p["SOURCES"]
+        for source in (
+            *p["SOURCES"],
+            *map(Path, expansion["sources"]),
+        )
         for row in load_envelope(source, "manifest")["task_index"]
         if row["split"] == "train"
     }
@@ -184,14 +424,23 @@ def schedule_summary(train, schedule):
     for step in schedule:
         p["require"](
             Counter(types[i] for i, _ in step["order"])
-            == dict(zip(classes, (1, 4, 3), strict=True)),
+            == dict(zip(classes, mix, strict=True)),
             "manufacturing exposure mix changed",
         )
     return {
+        "expansion": expansion["summary"],
         "contrast_definition": "same nominally feasible ordered pair with a >=.25 yield gap in both streams",
         "available_by_category": dict(Counter(types.values())),
         "attempts_by_category": dict(Counter(types[i] for i in used)),
         "distinct_attempted": len(set(used)),
+        "distinct_through_round_36": len(
+            {i for step in schedule[:36] for i, _ in step["order"]}
+        ),
+        "new_distinct_through_round_36": len(
+            {i for step in schedule[:36] for i, _ in step["order"]}
+            & expansion["records"].keys()
+        ),
+        "gradient_coverage_sensitivity": coverage_sensitivity(tasks, types, schedule),
         "distinct_contrast_physical_groups": len(
             {tasks[i]["group"] for i in contrast_pairs}
         ),
@@ -337,7 +586,7 @@ def analyze(root):
             }
     ledgers = {}
     if root == v25:
-        training = training_by_id()
+        training = {t["task_id"]: t for t in legacy_data()[0]}
         for arm in p["ARMS"]:
             path = root / "training" / arm / "attempt-001" / "run.json"
             run = load_envelope(path, "run")
@@ -396,22 +645,42 @@ def analyze(root):
 
 
 def training_by_id():
-    return {t["task_id"]: t for t in p["data"]()[0]}
+    return {t["task_id"]: t for t in data()[0]}
 
 
 if __name__ == "__main__":
     cache = v25 / "evaluation" / "sampled-untouched" / "run.json"
-    p["main"].__globals__.update(
-        ROOT=v26,
-        STEPS=(6, 12, 18, 24),
-        UPDATE_LIMIT=12,
-        SAMPLED_BASELINE=cache,
-        EXTRA_INPUTS=(Path("research/v26/experiment.py"), cache),
-        settings=settings,
-        schedule_plan=schedule_plan,
-        SCHEDULE_SUMMARY=schedule_summary,
-    )
-    if len(sys.argv) > 1 and sys.argv[1] == "analyze":
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    if command == "qualify":
+        cli = argparse.ArgumentParser()
+        cli.add_argument("qualify")
+        cli.add_argument("sources", nargs="+", type=Path)
+        cli.add_argument("--workers", type=int, default=8)
+        args = cli.parse_args()
+        qualify(args.sources, args.workers)
+        sys.exit(0)
+    if command != "analyze" or sys.argv[2:] == ["v26"]:
+        extra_sources = load_envelope(registry, "expansion")["sources"]
+        p["main"].__globals__.update(
+            ROOT=v26,
+            STEPS=tuple(range(12, max_rounds + 1, 12)),
+            UPDATE_LIMIT=max(optimizer_milestones),
+            OPTIMIZER_MILESTONES=optimizer_milestones,
+            EXPLORATION=exploration_schedule(settings()[0]),
+            SAMPLED_BASELINE=cache,
+            EXTRA_INPUTS=(
+                Path("research/v26/experiment.py"),
+                Path("research/v26/expand.py"),
+                cache,
+                registry,
+                *map(Path, extra_sources),
+            ),
+            settings=settings,
+            data=data,
+            schedule_plan=schedule_plan,
+            SCHEDULE_SUMMARY=schedule_summary,
+        )
+    if command == "analyze":
         cli = argparse.ArgumentParser()
         cli.add_argument("analyze")
         cli.add_argument("version", choices=("v25", "v26"))

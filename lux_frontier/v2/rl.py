@@ -96,9 +96,9 @@ def estimate(settings, *, groups, updates=0, other_samples=0, probes=0, checkpoi
                 rates_usd_per_million=RATES, application_margin=3, provider_limit=False)
 
 
-def training_plan(settings, held_out_count, *, update_limit=None):
+def training_plan(settings, held_out_count, *, update_limit=None, optimizer_milestones=()):
     evals = 1 + math.ceil(settings.steps/settings.eval_every)
-    checkpoints = math.ceil(settings.steps/settings.checkpoint_every)
+    checkpoints = math.ceil(settings.steps/settings.checkpoint_every) + len(optimizer_milestones)
     return estimate(settings, groups=settings.max_attempts_per_step*settings.steps,
                     updates=settings.steps if update_limit is None else update_limit,
                     other_samples=evals*min(settings.eval_briefs, held_out_count)*settings.eval_samples*len(settings.position_offsets),
@@ -358,7 +358,7 @@ def resume_state(path, settings, inputs, provenance_data):
 
 
 async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=None, save_scheduled=False,
-                update_limit=None):
+                update_limit=None, exploration=None, optimizer_milestones=()):
     if not train_tasks or not dev_tasks or any(t["split"] != "train" for t in train_tasks) or any(
             t["split"] != "development" for t in dev_tasks):
         raise ValueError("training requires disjoint train and development task lists")
@@ -371,13 +371,23 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
             next(staged_tasks(train_tasks, settings, step))
     if update_limit is not None and not 1 <= update_limit <= settings.steps:
         raise ValueError("optimizer update limit must be within the scheduled steps")
-    plan = training_plan(settings, len(dev_tasks), update_limit=update_limit)
+    milestones = list(optimizer_milestones)
+    if milestones and (update_limit is None or milestones != sorted(set(milestones))
+                       or not 1 <= milestones[0] <= milestones[-1] <= update_limit):
+        raise ValueError("optimizer milestones must be distinct, ordered and within the update limit")
+    if exploration is not None and (
+            len(exploration) != settings.steps or any(len(row) != settings.max_attempts_per_step
+            or any(not 0 < t <= 2 for t in row) for row in exploration)):
+        raise ValueError("exploration temperatures must cover the scheduled training attempts")
+    plan = training_plan(settings, len(dev_tasks), update_limit=update_limit,
+                         optimizer_milestones=optimizer_milestones)
     enforce(plan, settings)
     inputs = dict(train=[digest(t) for t in train_tasks], development=[digest(t) for t in dev_tasks])
     ledger = Ledger(path, settings, plan, "train", inputs)
     ledger.data["execution_backend"] = "offline_injected_backend" if backend else "tinker"
     if update_limit is not None:
         ledger.data["update_limit"] = update_limit
+    exploration_sha = digest(exploration) if exploration is not None else None
     backend = backend or Backend(settings)
     checkpoint, first, updates, previous_updates = None, 0, 0, 0
     probe = None
@@ -387,6 +397,10 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
             checkpoint, prior_usage = resume_state(resume, settings, inputs, ledger.data["provenance"])
             if checkpoint.get("update_limit") != update_limit:
                 raise ValueError("resume requires the same optimizer update limit")
+            if checkpoint.get("exploration_sha256") != exploration_sha:
+                raise ValueError("resume requires the same exploration schedule")
+            if checkpoint.get("optimizer_milestones", []) != milestones:
+                raise ValueError("resume requires the same optimizer milestones")
             previous_updates = checkpoint.get("optimizer_updates_total", 0)
             first = checkpoint["step"]
             ledger.data.update(resumed_from=str(resume), original_checkpoint=checkpoint, **prior_usage)
@@ -406,6 +420,7 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
                 g, tokens, completions, adv = await sample_group(
                     ledger, backend, task, phase="training", mode=settings.mode, count=settings.group_size,
                     seed=seed_for(settings.seed, step, index, task["task_id"]), strategy=settings.sampling,
+                    temperature=exploration[step][index] if exploration is not None else None,
                     representation=settings.representation, context=dict(step=step+1, curriculum_family=family,
                                                                           room_for_update=can_update and used < settings.groups_per_step),
                     reward_seed=seed_for(settings.seed, "reward-control", step, index),
@@ -453,10 +468,17 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
             else:
                 rec["skipped"] = "optimizer update cap reached" if not can_update else "insufficient informative groups"
             final = step+1 == settings.steps
-            if (updates or save_scheduled) and ((step+1) % settings.checkpoint_every == 0 or final):
+            milestone = rec["updated"] and previous_updates+updates in milestones
+            if (updates or save_scheduled) and ((step+1) % settings.checkpoint_every == 0 or final or milestone):
                 saved = await backend.save(step+1)
                 if update_limit is not None:
                     saved.update(update_limit=update_limit, optimizer_updates_total=previous_updates+updates)
+                if exploration_sha is not None:
+                    saved["exploration_sha256"] = exploration_sha
+                if milestones:
+                    saved["optimizer_milestones"] = milestones
+                    if milestone:
+                        saved["optimizer_milestone"] = previous_updates+updates
                 if settings.curriculum is None:
                     saved["curriculum_history"] = history
                 if save_scheduled:

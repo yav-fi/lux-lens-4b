@@ -368,10 +368,11 @@ def characterize(task):
                 construction_rewards=rewards, base_model=None)
 
 
-def prepare_group(args):
+def prepare_group(args, *, candidates=None, brief_overrides=None):
     split, index, pool_index, scenario, profile_names, protocol, root, source_key, contrast, lineage = args
     base = Lens.model_validate(lineage["prescription"]) if lineage else reference(SPLITS[split])
-    pool = candidate_pool(base, protocol.seed, pool_index, contrast=contrast)
+    pool = (candidate_pool(base, protocol.seed, pool_index, contrast=contrast)
+            if candidates is None else candidates)
     prefix = f"{split}-{digest(base.ancestry)[:12]}" if lineage else split
     cohort = f"{prefix}-cohort{pool_index:03d}" + ("-contrast" if contrast else "")
     group_id = f"{cohort}-spec{index:03d}"
@@ -383,6 +384,8 @@ def prepare_group(args):
         profile = PROFILES[profile_name]
         task_id = f"{group_id}-{profile.name}"
         brief = requirements(base, profile, scenario, task_id)
+        if brief_overrides:
+            brief = Requirements.model_validate(dict(brief.model_dump(), **brief_overrides))
         physical = brief.model_dump(mode="json", exclude={"brief_id", "manufacturing_tolerance_profile_ref"})
         if not forms:
             for p in pool:

@@ -29,6 +29,8 @@ UPDATE_LIMIT = None
 SAMPLED_BASELINE = None
 EXTRA_INPUTS = ()
 SCHEDULE_SUMMARY = None
+EXPLORATION = None
+OPTIMIZER_MILESTONES = ()
 
 
 def require(ok, message):
@@ -179,7 +181,7 @@ def preflight():
                 prompt=render(dict(task,candidates=c),s.representation,format_example=s.format_example)
                 lengths.append(len(renderer.build_generation_prompt([{"role":"user","content":prompt}]).to_ints()))
         require(max(lengths)<=s.max_prompt_tokens, "scheduled prompt exceeds cap")
-        t=rl.training_plan(s,len(sentinels),update_limit=UPDATE_LIMIT)
+        t=rl.training_plan(s,len(sentinels),update_limit=UPDATE_LIMIT,optimizer_milestones=OPTIMIZER_MILESTONES)
         v=rl.estimate(u,groups=0,other_samples=len(dev)*len(u.position_offsets)*u.eval_samples)
         rl.enforce(t,s)
         rl.enforce(v,u)
@@ -207,6 +209,10 @@ def preflight():
                coverage=stat, training_plan_per_arm=t, unrestricted_plan_per_policy=v,fixed_plan_per_arm=f,
                application_estimate=round(3*t["budget_estimate_usd"]+sampled_policies*v["budget_estimate_usd"]+
                                          3*f["application_3x_uncached_usd"],8), application_cap=cap)
+        if EXPLORATION is not None:
+            p["exploration"] = EXPLORATION
+        if OPTIMIZER_MILESTONES:
+            p["optimizer_milestones"] = list(OPTIMIZER_MILESTONES)
         write_envelope(ROOT/"plan.json",p,"plan")
         print(json.dumps({k:p[k] for k in ("coverage","training_plan_per_arm","unrestricted_plan_per_policy",
                                           "fixed_plan_per_arm","application_estimate","application_cap")},indent=2))
@@ -270,9 +276,10 @@ def training(arm,resume):
             check_expiry(checkpoint)
             remaining=s.steps-checkpoint["step"]
             updates=remaining if UPDATE_LIMIT is None else min(remaining,UPDATE_LIMIT-checkpoint["optimizer_updates_total"])
+            evaluations=1+sum(i%s.eval_every==0 or i==s.steps for i in range(checkpoint["step"]+1,s.steps+1))
             quote=rl.estimate(s,groups=remaining*s.max_attempts_per_step,updates=updates,
-                              other_samples=(remaining//s.eval_every+1)*len(dev)*len(s.position_offsets)*s.eval_samples,
-                              probes=4,checkpoints=len(STEPS))
+                              other_samples=evaluations*len(dev)*len(s.position_offsets)*s.eval_samples,
+                              probes=4,checkpoints=len(STEPS)+len(OPTIMIZER_MILESTONES))
             require(old["estimated_token_spend_usd"]+old.get("prior_estimated_token_spend_usd",0)
                     +quote["budget_estimate_usd"]<=s.budget_usd and
                     old["sampled_completions"]+old.get("prior_sampled_completions",0)
@@ -285,7 +292,8 @@ def training(arm,resume):
         rl.schedule=scheduled
         try:
             result=asyncio.run(rl.train(s,train,dev,folder/"run.json",resume=old_path,save_scheduled=True,
-                                        update_limit=UPDATE_LIMIT))
+                                        update_limit=UPDATE_LIMIT,exploration=p.get("exploration"),
+                                        optimizer_milestones=p.get("optimizer_milestones",())))
         finally:
             rl.schedule=original
         require(result["status"] in ("completed","no_learning_signal"),f"training ended with {result['status']}")
@@ -312,11 +320,28 @@ def retained(arm, include_groups=False):
     return records,checkpoints,diagnostics,steps,journals
 
 
+def evaluation_dose():
+    if not OPTIMIZER_MILESTONES:
+        return None
+    common = set(OPTIMIZER_MILESTONES)
+    for arm in ARMS:
+        records, checkpoints, *_ = retained(arm)
+        require(records and records[-1][1]["status"] in ("completed","no_learning_signal")
+                and set(STEPS) <= checkpoints.keys(), "all three arms must complete before evaluation")
+        common.intersection_update(c.get("optimizer_milestone") for c in checkpoints.values())
+    return max(common, default=None)
+
+
 def final_checkpoint(arm):
     records,checkpoints,*_=retained(arm)
     require(records and records[-1][1]["status"] in ("completed","no_learning_signal") and
-            all(step in checkpoints for step in STEPS),"arm needs all four scheduled checkpoints")
-    checkpoint=checkpoints[STEPS[-1]]
+            all(step in checkpoints for step in STEPS),"arm needs all scheduled checkpoints")
+    dose=evaluation_dose()
+    if OPTIMIZER_MILESTONES:
+        require(dose is not None, "no shared optimizer milestone reached; no evaluation calls started")
+        checkpoint=next(c for c in checkpoints.values() if c.get("optimizer_milestone")==dose)
+    else:
+        checkpoint=checkpoints[STEPS[-1]]
     check_expiry(checkpoint)
     return checkpoint["sampler_weights"]
 
@@ -358,6 +383,7 @@ def monitor():
         budget+=spent
         print(f"{arm} {last['status']}  step {max((s['step'] for s in last['steps']),default=(last.get('original_checkpoint') or {}).get('step',0))}/{STEPS[-1]}"
               f"  this segment {last['attempted']} attempted, {last['accepted']} accepted"
+              f"  {(last.get('original_checkpoint') or {}).get('optimizer_updates_total',0)+last['optimizer_updates']} optimizer updates"
               f"  cumulative ${spent:.4f} across {len(recs)} ledger(s)")
     for folder in sorted((ROOT/"evaluation").glob("*")):
         receipt=folder/"reservation.json"
@@ -419,24 +445,34 @@ def fixed_report(dev):
     return dict(output)
 
 
-def report():
+def report(training_only=False):
     with lock("report"):
-        out=ROOT/"report.json"
+        out=ROOT/("training-only.json" if training_only else "report.json")
         require(not out.exists(),"report already exists")
         p,train,dev=frozen()
         tasks={t["task_id"]:t for t in train}
         audit, paired, predictions={}, {}, {}
+        shared_updates=evaluation_dose()
         training_cost=0
         for arm in ARMS:
             records,checkpoints,in_run,steps,groups=retained(arm,include_groups=True)
             require(records and records[-1][1]["status"] in ("completed","no_learning_signal")
-                    and sorted(checkpoints)==list(STEPS) and sorted(steps)==list(range(1,STEPS[-1]+1)),
+                    and set(STEPS)<=checkpoints.keys() and sorted(steps)==list(range(1,STEPS[-1]+1)),
                     f"incomplete training chain for {arm}")
             full=[g for i in sorted(groups) for g in groups[i]]
             require([g["task_id"] for g in full]==[n for e in p["schedule"] for n,_ in e["order"]], "attempt schedule mismatch")
-            paired[arm]=[(g["task_id"],g["requests"],g["candidate_order"],g["prompt_sha256"]) for g in full]
+            paired[arm]=[(g["task_id"],g["requests"],g["candidate_order"],g["prompt_sha256"],g["temperature"]) for g in full]
+            if "exploration" in p:
+                require([g["temperature"] for g in full]==[t for step in p["exploration"] for t in step],
+                        "attempt temperatures differ from the frozen plan")
             used=[g for g in full if steps[g["step"]]["updated"] and g["accepted_for_update"]]
             distinct={g["task_id"] for g in used}
+            matched_coverage=None
+            if shared_updates is not None:
+                checkpoint_step=next(i for i,c in checkpoints.items() if c.get("optimizer_milestone")==shared_updates)
+                matched_used={g["task_id"] for g in used if g["step"]<=checkpoint_step}
+                matched_coverage={"round": checkpoint_step, "distinct_briefs": len(matched_used),
+                                  "by_ancestry": dict(Counter(ancestry(tasks[n]) for n in matched_used))}
             spent=sum(v["estimated_token_spend_usd"] for _,v in records)+p["training_plan_per_arm"]["storage_reserve_usd"]
             training_cost+=spent
             blocks=[]
@@ -453,18 +489,39 @@ def report():
                     "capped_steps": sum(steps[i].get("skipped")=="optimizer update cap reached" for i in range(start+1,end+1)),
                 })
                 start=end
+            exploration={}
+            if "exploration" in p:
+                for temperature in sorted({g["temperature"] for g in full}):
+                    sampled=[g for g in full if g["temperature"]==temperature]
+                    exploration[str(temperature)]={
+                        "groups": len(sampled),
+                        "eligible": sum(g["diagnostics"]["informative"] and
+                            g["valid_optical_reward_span"]>=p["settings"]["min_optical_reward_span"] for g in sampled),
+                        "invalid": sum(g["diagnostics"]["invalid"] for g in sampled),
+                        "mean_distinct_valid_starters": mean(g["diagnostics"]["unique_valid_actions"] for g in sampled),
+                    }
             audit[arm]=dict(attempted_groups=len(full),accepted_groups=len(used),distinct_briefs=len(distinct),
                 unique_physical_groups=len({tasks[n]["group"] for n in distinct}),
                 trained_by_ancestry=dict(Counter(ancestry(tasks[n]) for n in distinct)),
                 optimizer_updates=sum(v["updated"] for v in steps.values()),
                 optimizer_datums=sum(v.get("metrics",{}).get("datums",0) for v in steps.values() if v["updated"]),
                 group_admission_by_checkpoint=blocks,
+                exploration_by_temperature=exploration,
+                gradient_coverage_at_evaluation=matched_coverage,
                 invalid_rollouts=sum(g["diagnostics"]["invalid"] for g in full),
                 mean_distinct_valid_starters=mean(g["diagnostics"]["unique_valid_actions"] for g in full),
                 mean_optical_reward_variance=mean(g["diagnostics"]["optical_reward_variance"] for g in full),
                 attempts=len(records),application_accounted_usd=spent,
                 in_run_checks=[in_run[i] for i in sorted(in_run)])
         require(paired["yield"]==paired["nominal"]==paired["random"],"training arms were not matched")
+        dose={"target": UPDATE_LIMIT, "counts": {arm:r["optimizer_updates"] for arm,r in audit.items()},
+              "matched_at_target": UPDATE_LIMIT is not None and all(r["optimizer_updates"]==UPDATE_LIMIT for r in audit.values()),
+              "shared_evaluation_updates": shared_updates}
+        if training_only:
+            values={"training": audit, "update_dose": dose, "application_training_total": training_cost}
+            write_json(out,values)
+            print(json.dumps(values,indent=2))
+            return
         fixed = fixed_report(dev)
         sampled_cost=0
         for arm in ("untouched",*ARMS):
@@ -479,8 +536,7 @@ def report():
         sample=evaluate(dev,phase="development",train_tasks=train,predictions=predictions,paired_reference="untouched")
         fixed_cost=3*p["fixed_plan_per_arm"]["application_3x_uncached_usd"]
         values=dict(training=audit,fixed_choice=fixed,unrestricted=sample,
-                    update_dose={"target": UPDATE_LIMIT, "counts": {arm:r["optimizer_updates"] for arm,r in audit.items()},
-                        "matched_at_target": UPDATE_LIMIT is not None and all(r["optimizer_updates"]==UPDATE_LIMIT for r in audit.values())},
+                    update_dose=dose,
                     cost=dict(training=training_cost,fixed_uncached=fixed_cost,sampled=sampled_cost,
                               application_total=training_cost+fixed_cost+sampled_cost))
         write_json(out,values)
@@ -505,7 +561,7 @@ def main():
         ev=commands.add_parser(name)
         ev.add_argument("arm",choices=ARMS if name=="fixed" or SAMPLED_BASELINE is not None else ("untouched",*ARMS))
         ev.add_argument("--execute",action="store_true",required=True)
-    commands.add_parser("report")
+    commands.add_parser("report").add_argument("--training-only", action="store_true")
     args=parser.parse_args()
     if args.command=="preflight":
         preflight()
@@ -516,7 +572,7 @@ def main():
     elif args.command=="intermediate":
         intermediate(args.arm)
     elif args.command=="report":
-        report()
+        report(args.training_only)
     else:
         final_eval(args.command,args.arm)
 

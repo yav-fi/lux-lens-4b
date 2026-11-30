@@ -1,56 +1,71 @@
-# V2.6 manufacturing-contrast experiment
+# V2.6 expanded manufacturing-contrast experiment
 
-## V2.5 offline readout
+## V2.5 evidence
 
-The 24 frozen development briefs span six optical lineages. Fixed-choice results weight both registered orders and use probabilities normalized across the eight starter IDs and two canonical JSON forms. Unrestricted results use eight completions per order. Five briefs across three lineages contain a nominally feasible pair with a simulated yield gap of at least 25 percentage points in both the construction and development draw streams, in the same direction. Each of the five includes a pair that straddles the 62.5% threshold in both streams. This slice contains ten fixed-choice prompt instances and 80 unrestricted responses per policy.
+The frozen development panel contains 24 briefs from six optical lineages. Five briefs from three of those lineages have an ordered nominally feasible pair with at least a 25-point simulated yield gap in two disjoint draw streams. Each of the five includes a pair that straddles 62.5% in both streams.
 
-| V2.5 policy | Nominal probability, all briefs | Expected simulated yield, all briefs | Conditional yield, contrast briefs, fixed choice | Conditional yield, contrast briefs, unrestricted |
+| V2.5 policy | Nominal probability, all briefs | Expected yield, all briefs | Conditional yield, five contrasts, fixed choice | Conditional yield, five contrasts, unrestricted |
 | --- | ---: | ---: | ---: | ---: |
 | Untouched | 82.13% | 44.11% | 68.54% | 69.82% |
 | Yield-aware | 88.85% | 47.97% | 68.75% | 68.75% |
 | Nominal-only | 91.06% | 49.15% | 69.17% | 69.41% |
 | Random reward | 47.58% | 20.93% | 58.31% | 51.04% |
 
-The fixed-choice contrast column averages conditional yield equally by brief and order. The sampled contrast column pools valid nominally feasible selections. For attribution, write expected yield at each brief/order as nominal probability times conditional yield and split the change symmetrically between these two factors. On all briefs, the yield-aware arm gained 3.86 points of expected yield, with 3.42 from nominal feasibility and 0.44 from selection among nominally feasible candidates. The nominal-only arm gained 5.04 points, with 4.48 from feasibility and 0.56 from conditional selection. On the five contrast briefs the conditional-selection components were +0.08 and +0.56 points. These are descriptive simulated outcomes from a small slice.
+The fixed-choice contrast column weights briefs and orders equally. The unrestricted contrast column pools nominally feasible responses. Of the 3.86 and 5.04 points of fixed-choice yield gain for the two optical arms, only 0.44 and 0.56 came from selecting among already-feasible starters. In the five contrast briefs those contributions were 0.08 and 0.56 points. The contrast results are descriptive.
 
-The yield-aware, nominal-only and random arms attempted 320 groups each and recorded 27, 21 and 40 optimizer updates, respectively. Accepted groups fell from 27 to 4 and from 18 to 1 between the first and last 80 attempts in the optical arms. Groups with at most one distinct valid selection rose from 21 to 68 in both. Of 123 scheduled contrast groups per arm, 12, 11 and 21 sampled both sides of a replicated pair, and 12, 3 and 18 contributed updates. The underlying results and contrast pairs are in `outputs/v25/matched40/manufacturing-analysis.json`.
+V2.5 realized 27 yield-aware, 21 nominal-only and 40 random-reward updates. The first and last 80 groups in each optical arm moved from 21 to 68 groups containing at most one distinct valid starter. At the same time, the yield-aware gate-eligible rate fell from 30/80 to 4/80. Nominal eligibility among non-pure briefs fell from 18/74 to 1/75. The yield-aware arm saw both sides of a replicated contrast in 12 of 123 attempts. [Analysis](../../outputs/v25/matched40/manufacturing-analysis.json)
 
-## Frozen V2.6 design
+## Optical expansion
 
-- Start three independent Tinker adapters from Qwen3.5-4B with thinking disabled. Keep V2.4 rewards, optical grading, 62.5% simulated yield threshold, rank 16, learning rate 0.00002, candidate shuffling, and capacity for four admitted groups per optimizer update. Retain the strict single-starter JSON contract and 0.10 minimum valid optical reward span.
-- Schedule 24 rounds of eight complete eight-candidate briefs. Draw 12 completions per group at temperature 1.50, up from eight at 1.25. Match task order, candidate permutations, sampling and seeds across arms. The extra samples and higher temperature are intended to counter the late loss of distinct selections. Report invalid responses, reward eligibility before applying the update cap, and accepted groups separately.
-- In each round use one contrast brief with eight nominally feasible candidates, four replicated contrast briefs that also contain nominal failures, and three briefs with mixed nominal feasibility. This increases contrast exposure from 123/320 to 120/192 groups and from 984 to 1,440 attempted contrast completions per arm. The schedule attempts 70 distinct briefs from three train-only lineages, with 58 distinct briefs in the first four positions of at least one round.
-- The 28 contrast briefs cover 22 physical groups and three ancestries. The same ordered pair must have a gap of at least 25 simulated yield points on eight construction draws and 16 disjoint training draws. Use paired draws within each phase. Offline replay verified 110 such pairs, 69 of which straddle the threshold in both phases. The qualifying pairs tie under nominal reward, and their yield reward gap clears the admission gate. These yield estimates come from simulation.
-- Cap each arm at 12 verified optimizer updates and finish the entire common rollout schedule. Report the actual update count, contributing completions, distinct gradient briefs and accepted groups containing both sides of a replicated contrast. Treat comparisons as update-confounded if an arm misses 12. Equal update counts can still have different gradient data and distributions. Use one seed per arm for this development experiment.
-- Save training state and sampler weights after rounds 6, 12, 18 and 24 with a 30-day TTL. Intermediate readouts use six fixed development briefs across both orders at the training temperature. Use only the round-24 checkpoint for the full comparison. Match the archived untouched baseline using both JSON forms and both orders for fixed choice, and temperature 1.25 and eight unrestricted responses per order. The reserved final panel is outside the experiment inputs.
+Preserve all 73 legacy qualified training briefs, including their 28 replicated contrasts. Generate new pools from first-order element powers, separate spherical surface bends, center thicknesses, stops and calibrated image planes. The new train-only forms are crown-first and flint-first doublets, plus front-negative and rear-negative triplets. Each brief has eight new physical prescriptions, a separate field, focal length and aperture target, and a fixed or axially adjustable manufacturing process from the original protocol. The candidate pools include competing designs with different rim-clearance margins. The nominal optical specifications are based on clean ray traces with explicit MTF floors before any manufacturing builds are drawn.
 
-The primary comparison is yield-aware versus nominal-only expected simulated yield conditioned on selecting a nominally feasible starter on the five replicated development contrasts, equally weighted by brief and order. Check the direction against untouched and random reward, and corroborate with unrestricted conditional yield, regret against the best nominal starter, and the two orders. Report overall nominal feasibility and binary pass alongside these results. A gain concentrated in feasibility or a single contrast brief remains weak evidence of manufacturing-specific learning.
+Use the frozen 25-trial optimizer, 128 pupil samples with 256 near the MTF threshold, the original two reward functions and the 62.5% simulated yield threshold. A new brief counts once per physical pool. A qualified pair must be nominally feasible, tie on nominal reward, and keep the same direction and at least a 25-point simulated yield gap while straddling 62.5% on both the eight construction and 16 training draws. Use common draws across candidates and disjoint seeds across phases. Recheck nominal feasibility of all eight refined prescriptions at 256 and exclude any unstable new brief. Reference forms also undergo independent paraxial and Snell-law ray checks. These are clean and perturbed simulations of synthetic optical designs, so the results establish repeatability in the modeled tolerances. The engineered clearance advantage may be easier to learn than smaller robustness differences in other designs.
 
-## Execution from the repository root
+The expansion registry records source manifests, task checksums, qualification outcomes and rejections. The development panel remains frozen. The reserved final panel is outside generation, validation and training inputs. [Expansion registry](../../outputs/v26/expanded/expanded-data.json)
 
-The frozen offline quote is $56.51 with $82.074 in combined application caps. Training quotes at $15.486 per arm, fixed choice at $1.757 per arm, and unrestricted at $1.594 per arm. Local caps include storage and any explicit, budget-checked training resume. A failed evaluation reserves its output path for review. Application accounting is separate from provider billing.
+Offline qualification retained 70 new briefs and 560 new starter prescriptions. Contrast coverage grew from 28 to 98 briefs, and all-eight-nominal contrasts grew from 5 to 56. The largest nominal MTF change on the retained refined prescriptions at 256 samples was 0.00119, with no feasibility flips. The median strongest yield gap replicated on both streams was 62.5 percentage points across the new briefs. All 70 new briefs appear by round 36, the earliest possible 36-update checkpoint. The schedule covers 140 distinct briefs. The other three legacy briefs stay in the roster without a slot because they have neither nominal variation nor a qualifying contrast.
+
+The archived generation batches used seed 17291 and design indices 0–87 and 88–111. The first batch cycled through 1°, 2°, and 3°. Requests for an unconfigured 2° field were rejected. The supplemental batch used only the configured 1° and 3° fields. The source manifests preserve those rejections and the actual prescriptions and traces.
+
+## Operating plan
+
+- Start three independent Qwen3.5-4B Tinker adapters from the base model, with thinking disabled. Keep the strict single-starter JSON contract, rank 16, learning rate 0.00002, candidate shuffling, four-group admission capacity, and 0.10 minimum valid optical reward span. The yield-aware, nominal-only and random-reward arms share seeds, attempted briefs, permutations and sampling temperatures.
+- Target **36 actual optimizer updates**. Allow up to 60 matched rounds to find the informative groups, with eight complete briefs per round. Use two all-eight-nominal contrasts, three contrasts with nominal failures and three other mixed-feasibility briefs per round. The six briefs with nominal variation preserve signal for the nominal arm. The schedule prioritizes less-seen physical designs and lineages in early admission positions.
+- Draw 12 samples per group, up from eight in V2.5. In each 20-round block, alternate cooler and warmer temperatures per group within a round. Temperatures advance from 1.40/1.65 to 1.50/1.70 and then 1.55/1.75. This preserves a cooler sampling lane while escalating exploration as run history grows. Compare each temperature's validity, distinct selections and gate eligibility separately. The control uses the same temperatures and seeds. The preflight projects gradient coverage over a range of informative-group rates and gives no credit to an unmeasured temperature effect.
+- Save 30-day checkpoints both every 12 rounds and exactly at 30 and 36 actual updates. Once an arm reaches 36, keep its common rollouts and stop its optimizer. The full development comparison uses the shared 36-update checkpoints if all arms reach 36. Otherwise it uses the shared 30-update checkpoints if all reach 30. If one falls short of 30, the evaluation commands refuse before making calls and the training-only report records the shortfall. Matching updates leaves possible differences in gradient example counts and coverage, which the report exposes.
+- Intermediate evaluations read six fixed sentinel briefs in both orders, at a constant temperature, separately from final evaluation. The full comparison matches the archived untouched baseline, two registered orders and both canonical JSON forms for fixed choice, and temperature 1.25 with eight completions per order for unrestricted evaluation. Primary outcome is expected simulated yield conditioned on nominal feasibility on the five replicated development contrasts, with both orders equally weighted. Report nominal selection, binary success, conditional regret and unrestricted confirmation alongside it.
+
+With 15% independently eligible groups in the simulation of the frozen schedule, yield-aware, nominal-only and random reward average 36.0, 35.1 and 36.0 updates with 50, 40 and 51 distinct gradient briefs. About 21, 9 and 21 of those are from the expansion. At 10% eligibility, the nominal-only arm averages 28 updates. This sensitivity calculation assumes a steady eligibility rate and excludes all-eight-nominal groups from nominal-only gradients. Actual Qwen eligibility and coverage are unmeasured.
+
+## Commands
+
+Run from the repository root. The paid commands are for the operator. They require `--execute`. The training command reserves a distinct output per arm and verifies local budget before starting or resuming. A failed evaluation reserves its path for review. The hard application cap includes all three arms plus their evaluations and is separate from provider billing.
+
+The conservative offline quote is $106.34, including three training estimates of $32.096 and three evaluations in each evaluation mode. The combined application cap is $118.074, including the $36 cap per training arm. No paid execution was used for this preflight. [Frozen plan](../../outputs/v26/expanded/plan.json)
 
 ```sh
-# Offline commands. Run preflight only if the frozen plan is absent.
-sh research/v26/run.sh preflight
-sh research/v26/run.sh analyze v25
 sh research/v26/run.sh monitor
 sh research/v26/run.sh intermediate
-```
 
-```sh
 (
   set -e
   for arm in yield nominal random; do
     sh research/v26/run.sh train "$arm" --execute
   done
 )
+```
 
-# For an interrupted arm with a recoverable intermediate checkpoint
+Resume only the interrupted arm using its verified checkpoint.
+
+```sh
 sh research/v26/run.sh train yield --resume --execute
 ```
 
+After training, write the training-only report, then run the shared-dose comparison if all arms reached a preregistered milestone.
+
 ```sh
+sh research/v26/run.sh report --training-only
+
 (
   set -e
   for arm in yield nominal random; do
@@ -62,4 +77,4 @@ sh research/v26/run.sh train yield --resume --execute
 )
 ```
 
-Outputs go under `outputs/v26/contrast/`. The frozen V2.5 execution plan uses the source hashes from its original revision. Use that revision for a V2.5 rerun.
+Outputs go under `outputs/v26/expanded/`. The earlier 24-round V2.6 plan and V2.5 execution records remain at their original paths. Their frozen source hashes correspond to their original revision.

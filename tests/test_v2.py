@@ -5,6 +5,7 @@ from collections import Counter
 from dataclasses import replace
 import json
 from pathlib import Path
+import runpy
 import subprocess
 
 import numpy as np
@@ -294,17 +295,38 @@ def test_update_cap_survives_resume_and_preserves_matched_rollouts(task, tmp_pat
                         checkpoint_every=1, eval_every=3, curriculum=((0., {"A": 1.}),))
     dev = dict(task, split="development", task_id="dev-example")
     first, resumed = tmp_path/"interrupted.json", tmp_path/"resumed.json"
+    exploration = [[1.4, 1.65, 1.4], [1.5, 1.7, 1.5], [1.55, 1.75, 1.55]]
     with pytest.raises(RuntimeError, match="simulated interruption"):
         asyncio.run(train(settings, [task], [dev], first, backend=InformativeBackend(settings, fail_update=2),
-                          save_scheduled=True, update_limit=1))
+                          save_scheduled=True, update_limit=1, exploration=exploration, optimizer_milestones=(1,)))
     record = json.loads(first.read_text())["run"]
     assert record["optimizer_updates"] == record["checkpoints"][0]["optimizer_updates_total"] == 1
+    assert record["checkpoints"][0]["optimizer_milestone"] == 1
     result = asyncio.run(train(settings, [task], [dev], resumed, backend=InformativeBackend(settings),
-                               resume=first, save_scheduled=True, update_limit=1))
+                               resume=first, save_scheduled=True, update_limit=1, exploration=exploration,
+                               optimizer_milestones=(1,)))
     assert result["status"] == "completed" and result["checkpoint_reload_probe"]["max_abs_delta"] == 0
     assert result["attempted"] == 6 and result["accepted"] == result["optimizer_updates"] == 0
     assert all(r["skipped"] == "optimizer update cap reached" for r in result["steps"])
     assert [c["optimizer_updates_total"] for c in result["checkpoints"]] == [1, 1]
+    groups = [json.loads(line) for line in (tmp_path/result["group_journal"]).read_text().splitlines()]
+    assert [g["temperature"] for g in groups if g["phase"] == "training"] == exploration[1] + exploration[2]
+
+
+def test_matched_evaluation_uses_highest_common_prespecified_optimizer_dose():
+    harness = runpy.run_path("research/matched40/pilot.py")
+    evaluation_dose = harness["evaluation_dose"]
+    saved = {arm: {12: {}, 30: {"optimizer_milestone": 30}, 36: {"optimizer_milestone": 36}}
+             for arm in ("yield", "nominal", "random")}
+    evaluation_dose.__globals__.update(
+        OPTIMIZER_MILESTONES=(30, 36), STEPS=(12,),
+        retained=lambda arm: ([(None, {"status": "completed"})], saved[arm]),
+    )
+    assert evaluation_dose() == 36
+    saved["nominal"].pop(36)
+    assert evaluation_dose() == 30
+    saved["nominal"].pop(30)
+    assert evaluation_dose() is None
 
 
 def test_harbor_runs_the_same_verifier_and_keeps_rewards_out_of_agent_context(task, tmp_path):
