@@ -37,6 +37,14 @@ The archived generation batches used seed 17291 and design indices 0–87 and 88
 
 With 15% independently eligible groups in the simulation of the frozen schedule, yield-aware, nominal-only and random reward average 36.0, 35.1 and 36.0 updates with 50, 40 and 51 distinct gradient briefs. About 21, 9 and 21 of those are from the expansion. At 10% eligibility, the nominal-only arm averages 28 updates. This sensitivity calculation assumes a steady eligibility rate and excludes all-eight-nominal groups from nominal-only gradients. Actual Qwen eligibility and coverage are unmeasured.
 
+## Learning-signal readout
+
+Run `sh research/v26/run.sh signal` during training, or append `yield`, `nominal`, or `random` for one arm. The command reads local journals and prints JSON. Each arm has totals, individual temperature, curriculum-category and 12-round checkpoint-interval breakdowns, and their observed intersections. A null dimension denotes a subtotal. Use `sh research/v26/run.sh signal yield | jq '.yield.total'` for a compact view.
+
+The readout counts groups that sampled both valid members of a replicated nominally feasible pair with a gap of at least 25 simulated yield points in both draw streams. It counts how many went into confirmed updates with nonzero advantages and how many put a nonzero advantage on a member of the pair itself. For all-eight-nominal briefs it also counts distinct physical pools and distinct scale-preserving starter prescriptions receiving a nonzero advantage on a replicated pair. Repeated completions and profile variants do not inflate the distinct-design count.
+
+Exposure shares use confirmed nonzero groups as their denominator. Manufacturing exposure requires a nonzero-advantage pair member and both sampled choices. Nominal-feasibility exposure requires valid nominal passes and failures in the group. The readout counts manufacturing-only, feasibility-only, both and neither, and distinguishes optical reward contrasts from exposure in the random-reward control. These counts describe the examples used in updates. They do not measure gradient norms or apportion learning causally. Completed groups appear once journaled and published by the ledger. Examples count toward updates after ledger confirmation. On resume, superseded rounds leave the retained history. The final manufacturing analysis uses each arm's history through its selected shared optimizer checkpoint, including the update saved at that checkpoint.
+
 ## Commands
 
 Run from the repository root. The paid commands are for the operator. They require `--execute`. The training command reserves a distinct output per arm and verifies local budget before starting or resuming. A failed evaluation reserves its path for review. The hard application cap includes all three arms plus their evaluations and is separate from provider billing.
@@ -46,6 +54,7 @@ The conservative offline quote is $106.34, including three training estimates of
 ```sh
 sh research/v26/run.sh monitor
 sh research/v26/run.sh intermediate
+sh research/v26/run.sh signal
 
 (
   set -e

@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import fcntl
 import json
+from itertools import islice
 from pathlib import Path
 import random
 import runpy
@@ -313,8 +314,12 @@ def retained(arm, include_groups=False):
         diagnostics.update({v["step"]:v for v in run["evaluations"]})
         steps.update({v["step"]:v for v in run["steps"]})
         log=path.parent/run["group_journal"]
-        if include_groups and log.exists():
-            for row in rows(log):
+        if include_groups and run["group_count"]:
+            # The writer appends a complete row before publishing group_count.
+            with log.open() as stream:
+                committed=[json.loads(line) for line in islice(stream,run["group_count"])]
+            require(len(committed)==run["group_count"], "committed group journal is incomplete")
+            for row in committed:
                 if row["phase"]=="training":
                     journals.setdefault(row["step"],[]).append(row)
     return records,checkpoints,diagnostics,steps,journals

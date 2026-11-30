@@ -1,10 +1,11 @@
 """Manufacturing-contrast curriculum and archived evaluation decomposition."""
 
 import argparse
+import json
 import random
 import runpy
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from itertools import combinations
 from pathlib import Path
@@ -504,6 +505,184 @@ def gradient_contrasts(training, groups, steps):
     }
 
 
+def learning_signal(training, arm, steps, groups, boundaries):
+    """Summarize observed choices and advantage-bearing examples from saved ledgers."""
+    strata = defaultdict(Counter)
+    pure_pools, pure_designs = defaultdict(set), defaultdict(set)
+    observed = {g["task_id"] for block in groups.values() for g in block}
+    briefs = {
+        i: (
+            category(training[i]),
+            [{r["high"], r["low"]} for r in contrasts(training[i], "training")],
+        )
+        for i in observed
+    }
+    start = 1
+    for end in boundaries:
+        for step in range(start, end + 1):
+            for g in groups.get(step, ()):
+                task_id = g["task_id"]
+                kind, pairs = briefs[task_id]
+                valid = [c for c in g["completions"] if c["grade"]["error"] is None]
+                ids = {c["grade"]["starter_id"] for c in valid}
+                paired = set().union(*(pair for pair in pairs if pair <= ids))
+                has_nominal_contrast = (
+                    len({c["grade"]["nominal_pass"] for c in valid}) == 2
+                )
+                updated = steps.get(step, {}).get("updated", False)
+                active = (
+                    [c for c in valid if c["advantage"]]
+                    if updated and g["accepted_for_update"]
+                    else []
+                )
+                pair_ids = paired & {c["grade"]["starter_id"] for c in active}
+                designs = set()
+                if kind == "pure" and pair_ids:
+                    designs = {
+                        digest(
+                            {
+                                k: v
+                                for k, v in c["prescription"].items()
+                                if k
+                                not in {
+                                    "ancestry",
+                                    "fields_deg",
+                                    "wavelengths_um",
+                                    "primary_wavelength_um",
+                                }
+                            }
+                        )
+                        for c in training[task_id]["candidates"]
+                        if c["id"] in pair_ids
+                    }
+                temp = g["temperature"]
+                period = (start, end)
+                for key in (
+                    (None, None, None),
+                    (temp, None, None),
+                    (None, kind, None),
+                    (None, None, period),
+                    (temp, kind, period),
+                ):
+                    count = strata[key]
+                    count["attempted_groups"] += 1
+                    count["replicated_pair_sampled"] += bool(paired)
+                    count["nonzero_groups"] += bool(active)
+                    count["replicated_pair_sampled_nonzero_group"] += bool(
+                        paired and active
+                    )
+                    count["replicated_pair_member_nonzero"] += bool(pair_ids)
+                    count["pure_contrast_nonzero_groups"] += kind == "pure" and bool(
+                        pair_ids
+                    )
+                    count["manufacturing_reward_groups"] += arm == "yield" and bool(
+                        pair_ids
+                    )
+                    count["nominal_feasibility_reward_groups"] += (
+                        arm != "random" and has_nominal_contrast and bool(active)
+                    )
+                    if active:
+                        exposure = (
+                            ("both" if has_nominal_contrast else "manufacturing_only")
+                            if pair_ids
+                            else ("nominal_only" if has_nominal_contrast else "neither")
+                        )
+                        count[f"groups_{exposure}"] += 1
+                        count["nonzero_examples"] += len(active)
+                        count["nonzero_replicated_pair_examples"] += sum(
+                            c["grade"]["starter_id"] in pair_ids for c in active
+                        )
+                        count["nonzero_nominal_contrast_examples"] += (
+                            len(active) if has_nominal_contrast else 0
+                        )
+                    if designs:
+                        pure_pools[key].add(training[task_id]["group"])
+                        pure_designs[key].update(designs)
+        start = end + 1
+
+    def summarize(key):
+        c = strata[key]
+        n = c["nonzero_groups"]
+        exposure = {
+            label: c[f"groups_{label}"]
+            for label in ("manufacturing_only", "nominal_only", "both", "neither")
+        }
+        return {
+            **{
+                name: c[name]
+                for name in (
+                    "attempted_groups",
+                    "replicated_pair_sampled",
+                    "nonzero_groups",
+                    "replicated_pair_sampled_nonzero_group",
+                    "replicated_pair_member_nonzero",
+                    "pure_contrast_nonzero_groups",
+                    "manufacturing_reward_groups",
+                    "nominal_feasibility_reward_groups",
+                    "nonzero_examples",
+                    "nonzero_replicated_pair_examples",
+                    "nonzero_nominal_contrast_examples",
+                )
+            },
+            "distinct_pure_physical_pools": len(pure_pools[key]),
+            "distinct_pure_prescriptions_with_nonzero_advantage": len(
+                pure_designs[key]
+            ),
+            "nonzero_groups_by_exposure": exposure,
+            "nonzero_group_share_by_exposure": {
+                label: count / n if n else None for label, count in exposure.items()
+            },
+        }
+
+    total = summarize((None, None, None))
+    return {
+        "total": total,
+        "breakdown": [
+            {
+                "temperature": temp,
+                "category": kind,
+                "checkpoint_interval": period,
+                **summarize((temp, kind, period)),
+            }
+            for temp, kind, period in strata
+            if (temp, kind, period) != (None, None, None)
+        ],
+    }
+
+
+def signal_report(training, selected_arms, *, shared_updates=None):
+    report = {}
+    for arm in selected_arms:
+        records, checkpoints, _, steps, groups = p["retained"](arm, include_groups=True)
+        if shared_updates is not None:
+            (cutoff,) = [
+                i
+                for i, c in checkpoints.items()
+                if c.get("optimizer_milestone") == shared_updates
+            ]
+            p["require"](
+                sum(r["updated"] for i, r in steps.items() if i <= cutoff)
+                == shared_updates,
+                "retained updates differ from the selected checkpoint",
+            )
+        else:
+            cutoff = max(groups, default=0)
+        boundaries = [*range(12, cutoff, 12), cutoff] if cutoff else []
+        if shared_updates is None and boundaries:
+            # Keep the regular interval label stable while its current round is in progress.
+            boundaries[-1] = ((cutoff + 11) // 12) * 12
+        groups = {i: block for i, block in groups.items() if i <= cutoff}
+        report[arm] = {
+            "status": records[-1][1]["status"] if records else "unstarted",
+            "through_round": cutoff,
+            "confirmed_optimizer_updates": sum(
+                r["updated"] for i, r in steps.items() if i <= cutoff
+            ),
+            **learning_signal(training, arm, steps, groups, boundaries),
+        }
+    return report
+
+
 def analyze(root):
     dev = load_tasks(p["DEV"], split="development")
     report = p["read"](root / "report.json")
@@ -620,12 +799,12 @@ def analyze(root):
                 ),
             }
     else:
-        training = training_by_id()
-        for arm in p["ARMS"]:
-            _, _, _, steps, groups = p["retained"](arm, include_groups=True)
-            ledgers[arm] = gradient_contrasts(
-                training, (g for block in groups.values() for g in block), steps
-            )
+        dose = report["update_dose"]["shared_evaluation_updates"]
+        p["require"](
+            dose is not None and dose == p["evaluation_dose"](),
+            "manufacturing analysis requires the evaluated shared checkpoint",
+        )
+        ledgers = signal_report(training_by_id(), p["ARMS"], shared_updates=dose)
     result = {
         "fixed": fixed,
         "unrestricted": sampled,
@@ -686,5 +865,20 @@ if __name__ == "__main__":
         cli.add_argument("version", choices=("v25", "v26"))
         args = cli.parse_args()
         analyze(v25 if args.version == "v25" else v26)
+    elif command == "signal":
+        cli = argparse.ArgumentParser()
+        cli.add_argument("signal")
+        cli.add_argument("arm", nargs="?", choices=p["ARMS"])
+        args = cli.parse_args()
+        _, train, _ = p["frozen"]()
+        print(
+            json.dumps(
+                signal_report(
+                    {t["task_id"]: t for t in train},
+                    (args.arm,) if args.arm else p["ARMS"],
+                ),
+                indent=2,
+            )
+        )
     else:
         p["main"]()

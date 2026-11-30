@@ -329,6 +329,49 @@ def test_matched_evaluation_uses_highest_common_prespecified_optimizer_dose():
     assert evaluation_dose() is None
 
 
+def test_v26_signal_attributes_only_confirmed_updates_through_selected_checkpoint(task, monkeypatch):
+    experiment = runpy.run_path("research/v26/experiment.py")
+    pure = dict(task, task_id="pure", group="pure-pool", outcomes={
+        str(i): {"nominal_pass": True, "simulations": {phase: {"passed": i, "tested": 8} for phase in PHASES}}
+        for i in range(1, 9)
+    }, candidates=[dict(c, prescription=dict(c["prescription"], sensor_z_mm=20+c["id"])) for c in task["candidates"]])
+    mixed = task
+
+    def group(t, starters, advantages, temperature=1.4):
+        return {"task_id": t["task_id"], "accepted_for_update": True, "temperature": temperature,
+                "completions": [{"grade": {"starter_id": i if i else None, "error": None if i else "invalid",
+                                           "nominal_pass": t["outcomes"].get(str(i), {}).get("nominal_pass", False)},
+                                 "advantage": a} for i, a in zip(starters, advantages, strict=True)]}
+
+    groups = {11: [group(pure, [1, 8], [-.5, .5])], 12: [group(pure, [1, 8], [-.5, .5])],
+              13: [group(mixed, [1, 2, 4, 0], [.8, 0, -.8, 1], 1.65)],
+              14: [group(pure, [2, 5], [-.5, .5])]}
+    steps = {i: {"updated": True} for i in (12, 13, 14)}
+    checkpoints = {13: {"optimizer_milestone": 2}, 14: {"optimizer_milestone": 3}}
+    monkeypatch.setitem(experiment["p"], "retained",
+                        lambda *a, **kw: ([(None, {"status": "running"})], checkpoints, {}, steps, groups))
+    training = {t["task_id"]: t for t in (pure, mixed)}
+    report = experiment["signal_report"](training, ("yield", "random"), shared_updates=2)
+    yield_report = report["yield"]
+    total = yield_report["total"]
+    assert yield_report["through_round"] == 13 and total["replicated_pair_sampled"] == 3
+    assert total["replicated_pair_sampled_nonzero_group"] == 2 and total["nonzero_examples"] == 4
+    assert total["distinct_pure_physical_pools"] == 1 and total["distinct_pure_prescriptions_with_nonzero_advantage"] == 2
+    assert total["nonzero_groups_by_exposure"] == {"manufacturing_only": 1, "both": 1, "nominal_only": 0, "neither": 0}
+    assert total["manufacturing_reward_groups"] == 2 and report["random"]["total"]["manufacturing_reward_groups"] == 0
+    assert {tuple(r["checkpoint_interval"]) for r in yield_report["breakdown"] if r["checkpoint_interval"]} == {(1, 12), (13, 13)}
+    assert experiment["signal_report"](training, ("yield",))["yield"]["total"]["nonzero_groups"] == 3
+
+
+def test_retained_ignores_uncommitted_journal_tail(tmp_path, monkeypatch):
+    retained = runpy.run_path("research/matched40/pilot.py")["retained"]
+    log = tmp_path/"groups.jsonl"
+    log.write_text('{"phase":"training","step":1}\n{"phase":')
+    run = {"group_journal": log.name, "group_count": 1, "checkpoints": [], "evaluations": [], "steps": []}
+    monkeypatch.setitem(retained.__globals__, "history", lambda _: ([], [(tmp_path/"run.json", run)]))
+    assert retained("yield", include_groups=True)[-1] == {1: [{"phase": "training", "step": 1}]}
+
+
 def test_harbor_runs_the_same_verifier_and_keeps_rewards_out_of_agent_context(task, tmp_path):
     root = tmp_path/"harbor"
     export_harbor([task], root, phase="training")
