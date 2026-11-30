@@ -275,6 +275,38 @@ def test_scheduled_checkpoint_and_recovery_before_next_save(task, tmp_path):
     assert result["prior_sampled_completions"] == interrupted["sampled_completions"]+interrupted["prior_sampled_completions"]
 
 
+def test_update_cap_survives_resume_and_preserves_matched_rollouts(task, tmp_path):
+    class InformativeBackend(LocalBackend):
+        async def sample(self, prompt, count, seed):
+            self.calls += 1
+            if self.calls == 5 and self.fail_update:
+                raise RuntimeError("simulated interruption")
+            return [completion(1), completion(3)] if count == 2 else [completion(1)]
+
+        async def save(self, index):
+            return dict(await super().save(index), stored_weight=self.weights)
+
+        async def reload_checkpoint(self, checkpoint):
+            self.weights = checkpoint["stored_weight"]
+
+    settings = Settings(steps=3, group_size=2, groups_per_step=1, max_attempts_per_step=3,
+                        matched_attempts=True, sampling="batched", eval_samples=1,
+                        checkpoint_every=1, eval_every=3, curriculum=((0., {"A": 1.}),))
+    dev = dict(task, split="development", task_id="dev-example")
+    first, resumed = tmp_path/"interrupted.json", tmp_path/"resumed.json"
+    with pytest.raises(RuntimeError, match="simulated interruption"):
+        asyncio.run(train(settings, [task], [dev], first, backend=InformativeBackend(settings, fail_update=2),
+                          save_scheduled=True, update_limit=1))
+    record = json.loads(first.read_text())["run"]
+    assert record["optimizer_updates"] == record["checkpoints"][0]["optimizer_updates_total"] == 1
+    result = asyncio.run(train(settings, [task], [dev], resumed, backend=InformativeBackend(settings),
+                               resume=first, save_scheduled=True, update_limit=1))
+    assert result["status"] == "completed" and result["checkpoint_reload_probe"]["max_abs_delta"] == 0
+    assert result["attempted"] == 6 and result["accepted"] == result["optimizer_updates"] == 0
+    assert all(r["skipped"] == "optimizer update cap reached" for r in result["steps"])
+    assert [c["optimizer_updates_total"] for c in result["checkpoints"]] == [1, 1]
+
+
 def test_harbor_runs_the_same_verifier_and_keeps_rewards_out_of_agent_context(task, tmp_path):
     root = tmp_path/"harbor"
     export_harbor([task], root, phase="training")

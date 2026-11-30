@@ -96,10 +96,11 @@ def estimate(settings, *, groups, updates=0, other_samples=0, probes=0, checkpoi
                 rates_usd_per_million=RATES, application_margin=3, provider_limit=False)
 
 
-def training_plan(settings, held_out_count):
+def training_plan(settings, held_out_count, *, update_limit=None):
     evals = 1 + math.ceil(settings.steps/settings.eval_every)
     checkpoints = math.ceil(settings.steps/settings.checkpoint_every)
-    return estimate(settings, groups=settings.max_attempts_per_step*settings.steps, updates=settings.steps,
+    return estimate(settings, groups=settings.max_attempts_per_step*settings.steps,
+                    updates=settings.steps if update_limit is None else update_limit,
                     other_samples=evals*min(settings.eval_briefs, held_out_count)*settings.eval_samples*len(settings.position_offsets),
                     probes=4, checkpoints=checkpoints)
 
@@ -356,7 +357,8 @@ def resume_state(path, settings, inputs, provenance_data):
                            prior_sampled_completions=old["sampled_completions"]+old.get("prior_sampled_completions", 0))
 
 
-async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=None, save_scheduled=False):
+async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=None, save_scheduled=False,
+                update_limit=None):
     if not train_tasks or not dev_tasks or any(t["split"] != "train" for t in train_tasks) or any(
             t["split"] != "development" for t in dev_tasks):
         raise ValueError("training requires disjoint train and development task lists")
@@ -367,18 +369,25 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
         step = math.ceil(start*settings.steps)
         if step < settings.steps:
             next(staged_tasks(train_tasks, settings, step))
-    plan = training_plan(settings, len(dev_tasks))
+    if update_limit is not None and not 1 <= update_limit <= settings.steps:
+        raise ValueError("optimizer update limit must be within the scheduled steps")
+    plan = training_plan(settings, len(dev_tasks), update_limit=update_limit)
     enforce(plan, settings)
     inputs = dict(train=[digest(t) for t in train_tasks], development=[digest(t) for t in dev_tasks])
     ledger = Ledger(path, settings, plan, "train", inputs)
     ledger.data["execution_backend"] = "offline_injected_backend" if backend else "tinker"
+    if update_limit is not None:
+        ledger.data["update_limit"] = update_limit
     backend = backend or Backend(settings)
-    checkpoint, first, updates = None, 0, 0
+    checkpoint, first, updates, previous_updates = None, 0, 0, 0
     probe = None
     history = []
     try:
         if resume:
             checkpoint, prior_usage = resume_state(resume, settings, inputs, ledger.data["provenance"])
+            if checkpoint.get("update_limit") != update_limit:
+                raise ValueError("resume requires the same optimizer update limit")
+            previous_updates = checkpoint.get("optimizer_updates_total", 0)
             first = checkpoint["step"]
             ledger.data.update(resumed_from=str(resume), original_checkpoint=checkpoint, **prior_usage)
             history = checkpoint.get("curriculum_history", [])
@@ -386,6 +395,7 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
         await dev_evaluate(ledger, backend, dev_tasks, first)
         for step in range(first, settings.steps):
             used, attempted, examples = 0, 0, []
+            can_update = update_limit is None or previous_updates + updates < update_limit
             step_observations = []
             if settings.curriculum is None:
                 tasks, allocation = schedule(train_tasks, settings.mixture, history, seed=settings.seed,
@@ -397,7 +407,7 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
                     ledger, backend, task, phase="training", mode=settings.mode, count=settings.group_size,
                     seed=seed_for(settings.seed, step, index, task["task_id"]), strategy=settings.sampling,
                     representation=settings.representation, context=dict(step=step+1, curriculum_family=family,
-                                                                          room_for_update=used < settings.groups_per_step),
+                                                                          room_for_update=can_update and used < settings.groups_per_step),
                     reward_seed=seed_for(settings.seed, "reward-control", step, index),
                     presentation_seed=seed_for(settings.seed, "training-order", step, index, task["task_id"])
                     if settings.shuffle_training else None)
@@ -441,10 +451,12 @@ async def train(settings, train_tasks, dev_tasks, path, *, backend=None, resume=
                     ledger.data["probes"].append(probe)
                 ledger.flush()
             else:
-                rec["skipped"] = "insufficient informative groups"
+                rec["skipped"] = "optimizer update cap reached" if not can_update else "insufficient informative groups"
             final = step+1 == settings.steps
             if (updates or save_scheduled) and ((step+1) % settings.checkpoint_every == 0 or final):
                 saved = await backend.save(step+1)
+                if update_limit is not None:
+                    saved.update(update_limit=update_limit, optimizer_updates_total=previous_updates+updates)
                 if settings.curriculum is None:
                     saved["curriculum_history"] = history
                 if save_scheduled:

@@ -25,6 +25,10 @@ BASE_FIXED = Path("outputs/v23/matched/development-fixed-choice/full-logprobs.js
 ARMS = ("yield", "nominal", "random")
 STEPS = (10, 20, 30, 40)
 FIXED_CAP = 1.758
+UPDATE_LIMIT = None
+SAMPLED_BASELINE = None
+EXTRA_INPUTS = ()
+SCHEDULE_SUMMARY = None
 
 
 def require(ok, message):
@@ -136,7 +140,7 @@ def schedule_plan(train,s):
 
 def fingerprint():
     files = [Path(__file__), SCREEN, BASE_FIXED, Path("research/v23-fixed-choice.py"),
-             Path("research/v23-evaluation.json"), Path("outputs/v24/matched.json"), *SOURCES]
+             Path("research/v23-evaluation.json"), Path("outputs/v24/matched.json"), *SOURCES, *EXTRA_INPUTS]
     return dict(inputs={str(p):digest(p.read_text()) for p in files}, source=provenance()["source_hashes"])
 
 
@@ -175,7 +179,7 @@ def preflight():
                 prompt=render(dict(task,candidates=c),s.representation,format_example=s.format_example)
                 lengths.append(len(renderer.build_generation_prompt([{"role":"user","content":prompt}]).to_ints()))
         require(max(lengths)<=s.max_prompt_tokens, "scheduled prompt exceeds cap")
-        t=rl.training_plan(s,len(sentinels))
+        t=rl.training_plan(s,len(sentinels),update_limit=UPDATE_LIMIT)
         v=rl.estimate(u,groups=0,other_samples=len(dev)*len(u.position_offsets)*u.eval_samples)
         rl.enforce(t,s)
         rl.enforce(v,u)
@@ -183,17 +187,25 @@ def preflight():
         old["quote"].__globals__["POLICIES"]=("yield",)
         f=old["quote"](cases,forms,matrix)
         require(f["application_3x_uncached_usd"]<=FIXED_CAP, "fixed-choice budget exceeded")
-        cap=3*s.budget_usd+4*u.budget_usd+3*FIXED_CAP
+        sampled_policies = len(ARMS) + (SAMPLED_BASELINE is None)
+        if SAMPLED_BASELINE is not None:
+            cached = load_envelope(SAMPLED_BASELINE, "run")
+            require(cached["status"] == "completed" and cached["sampled_completions"] == v["maximum_sampled_completions"]
+                    and cached["settings"] == u.model_dump(mode="json") and cached["checkpoint"] is None
+                    and cached["inputs"] == [digest(task) for task in dev], "sampled baseline does not match")
+        cap=3*s.budget_usd+sampled_policies*u.budget_usd+3*FIXED_CAP
         require(cap<=120, "combined application cap exceeds $120")
         counts=Counter(ancestry(by_id[n]) for n in attempts.elements())
         stat=dict(qualified=len(train), qualified_by_ancestry=dict(Counter(map(ancestry,train))),
                   distinct_in_first_four=len(early), attempts_by_ancestry=dict(counts),
                   max_prompt_tokens=max(lengths), briefs_with_separated_nominal_labels=sum(
                       0<t["construction"]["nominally_feasible"]<8 for t in train))
-        p=dict(fingerprint=fingerprint(),protocol=protocol,dev_digests=[digest(t) for t in dev],
+        if SCHEDULE_SUMMARY:
+            stat.update(SCHEDULE_SUMMARY(train,schedule))
+        p=dict(settings=s.model_dump(mode="json"), update_limit=UPDATE_LIMIT, fingerprint=fingerprint(),protocol=protocol,dev_digests=[digest(t) for t in dev],
                train_digests=[digest(t) for t in train], schedule=schedule,sentinels=[t["task_id"] for t in sentinels],
                coverage=stat, training_plan_per_arm=t, unrestricted_plan_per_policy=v,fixed_plan_per_arm=f,
-               application_estimate=round(3*t["budget_estimate_usd"]+4*v["budget_estimate_usd"]+
+               application_estimate=round(3*t["budget_estimate_usd"]+sampled_policies*v["budget_estimate_usd"]+
                                          3*f["application_3x_uncached_usd"],8), application_cap=cap)
         write_envelope(ROOT/"plan.json",p,"plan")
         print(json.dumps({k:p[k] for k in ("coverage","training_plan_per_arm","unrestricted_plan_per_policy",
@@ -240,7 +252,7 @@ def training(arm,resume):
         original=rl.schedule
         for i, entry in enumerate(p["schedule"]):
             pool=[valid[n] for n in entry["pool"]]
-            got=original(pool,s.mixture,[],seed=s.seed,step=i,attempts=8)[0]
+            got=original(pool,s.mixture,[],seed=s.seed,step=i,attempts=s.max_attempts_per_step)[0]
             require([[t["task_id"],f] for t,f in got]==entry["order"], "schedule no longer reproduces")
 
         def scheduled(tasks,config,history,*,seed,step,attempts):
@@ -253,12 +265,14 @@ def training(arm,resume):
             require(records and len(dirs)==len(records), "resume needs a complete prior ledger")
             old_path,old=records[-1]
             checkpoint=recoverable(old)
-            require(old["status"] not in ("completed","no_learning_signal") and checkpoint and checkpoint["step"]<40,
-                    "arm is finished or lacks a recoverable step 10–30 checkpoint")
+            require(old["status"] not in ("completed","no_learning_signal") and checkpoint and checkpoint["step"]<s.steps,
+                    "arm is finished or lacks a recoverable intermediate checkpoint")
             check_expiry(checkpoint)
-            remaining=40-checkpoint["step"]
-            quote=rl.estimate(s,groups=remaining*s.max_attempts_per_step,updates=remaining,
-                              other_samples=(remaining//10+1)*len(dev)*2,probes=4,checkpoints=4)
+            remaining=s.steps-checkpoint["step"]
+            updates=remaining if UPDATE_LIMIT is None else min(remaining,UPDATE_LIMIT-checkpoint["optimizer_updates_total"])
+            quote=rl.estimate(s,groups=remaining*s.max_attempts_per_step,updates=updates,
+                              other_samples=(remaining//s.eval_every+1)*len(dev)*len(s.position_offsets)*s.eval_samples,
+                              probes=4,checkpoints=len(STEPS))
             require(old["estimated_token_spend_usd"]+old.get("prior_estimated_token_spend_usd",0)
                     +quote["budget_estimate_usd"]<=s.budget_usd and
                     old["sampled_completions"]+old.get("prior_sampled_completions",0)
@@ -270,7 +284,8 @@ def training(arm,resume):
         folder.mkdir(parents=True,exist_ok=False)
         rl.schedule=scheduled
         try:
-            result=asyncio.run(rl.train(s,train,dev,folder/"run.json",resume=old_path,save_scheduled=True))
+            result=asyncio.run(rl.train(s,train,dev,folder/"run.json",resume=old_path,save_scheduled=True,
+                                        update_limit=UPDATE_LIMIT))
         finally:
             rl.schedule=original
         require(result["status"] in ("completed","no_learning_signal"),f"training ended with {result['status']}")
@@ -301,7 +316,7 @@ def final_checkpoint(arm):
     records,checkpoints,*_=retained(arm)
     require(records and records[-1][1]["status"] in ("completed","no_learning_signal") and
             all(step in checkpoints for step in STEPS),"arm needs all four scheduled checkpoints")
-    checkpoint=checkpoints[40]
+    checkpoint=checkpoints[STEPS[-1]]
     check_expiry(checkpoint)
     return checkpoint["sampler_weights"]
 
@@ -341,7 +356,7 @@ def monitor():
         last=recs[-1][1]
         spent=sum(v["estimated_token_spend_usd"] for _,v in recs)+p["training_plan_per_arm"]["storage_reserve_usd"]
         budget+=spent
-        print(f"{arm} {last['status']}  step {max((s['step'] for s in last['steps']),default=(last.get('original_checkpoint') or {}).get('step',0))}/40"
+        print(f"{arm} {last['status']}  step {max((s['step'] for s in last['steps']),default=(last.get('original_checkpoint') or {}).get('step',0))}/{STEPS[-1]}"
               f"  this segment {last['attempted']} attempted, {last['accepted']} accepted"
               f"  cumulative ${spent:.4f} across {len(recs)} ledger(s)")
     for folder in sorted((ROOT/"evaluation").glob("*")):
@@ -415,7 +430,7 @@ def report():
         for arm in ARMS:
             records,checkpoints,in_run,steps,groups=retained(arm,include_groups=True)
             require(records and records[-1][1]["status"] in ("completed","no_learning_signal")
-                    and sorted(checkpoints)==list(STEPS) and sorted(steps)==list(range(1,41)),
+                    and sorted(checkpoints)==list(STEPS) and sorted(steps)==list(range(1,STEPS[-1]+1)),
                     f"incomplete training chain for {arm}")
             full=[g for i in sorted(groups) for g in groups[i]]
             require([g["task_id"] for g in full]==[n for e in p["schedule"] for n,_ in e["order"]], "attempt schedule mismatch")
@@ -424,10 +439,26 @@ def report():
             distinct={g["task_id"] for g in used}
             spent=sum(v["estimated_token_spend_usd"] for _,v in records)+p["training_plan_per_arm"]["storage_reserve_usd"]
             training_cost+=spent
+            blocks=[]
+            start=0
+            for end in STEPS:
+                block=[g for g in full if start<g["step"]<=end]
+                blocks.append({
+                    "step": end,
+                    "attempted": len(block),
+                    "at_most_one_valid_starter": sum(g["diagnostics"]["unique_valid_actions"]<=1 for g in block),
+                    "eligible": sum(g["diagnostics"]["informative"] and
+                        g["valid_optical_reward_span"]>=p["settings"]["min_optical_reward_span"] for g in block),
+                    "accepted": sum(g["accepted_for_update"] for g in block),
+                    "capped_steps": sum(steps[i].get("skipped")=="optimizer update cap reached" for i in range(start+1,end+1)),
+                })
+                start=end
             audit[arm]=dict(attempted_groups=len(full),accepted_groups=len(used),distinct_briefs=len(distinct),
                 unique_physical_groups=len({tasks[n]["group"] for n in distinct}),
                 trained_by_ancestry=dict(Counter(ancestry(tasks[n]) for n in distinct)),
                 optimizer_updates=sum(v["updated"] for v in steps.values()),
+                optimizer_datums=sum(v.get("metrics",{}).get("datums",0) for v in steps.values() if v["updated"]),
+                group_admission_by_checkpoint=blocks,
                 invalid_rollouts=sum(g["diagnostics"]["invalid"] for g in full),
                 mean_distinct_valid_starters=mean(g["diagnostics"]["unique_valid_actions"] for g in full),
                 mean_optical_reward_variance=mean(g["diagnostics"]["optical_reward_variance"] for g in full),
@@ -437,14 +468,19 @@ def report():
         fixed = fixed_report(dev)
         sampled_cost=0
         for arm in ("untouched",*ARMS):
-            run=load_envelope(ROOT/"evaluation"/f"sampled-{arm}"/"run.json","run")
+            cached = arm == "untouched" and SAMPLED_BASELINE is not None
+            path = SAMPLED_BASELINE if cached else ROOT/"evaluation"/f"sampled-{arm}"/"run.json"
+            run=load_envelope(path,"run")
             require(run["status"]=="completed" and run["sampled_completions"]==384
                     and run["settings"]==settings()[1].model_dump(mode="json"), "sampled evaluation is incomplete")
             predictions[arm]=run
-            sampled_cost+=run["estimated_token_spend_usd"]
+            if not cached:
+                sampled_cost+=run["estimated_token_spend_usd"]
         sample=evaluate(dev,phase="development",train_tasks=train,predictions=predictions,paired_reference="untouched")
         fixed_cost=3*p["fixed_plan_per_arm"]["application_3x_uncached_usd"]
         values=dict(training=audit,fixed_choice=fixed,unrestricted=sample,
+                    update_dose={"target": UPDATE_LIMIT, "counts": {arm:r["optimizer_updates"] for arm,r in audit.items()},
+                        "matched_at_target": UPDATE_LIMIT is not None and all(r["optimizer_updates"]==UPDATE_LIMIT for r in audit.values())},
                     cost=dict(training=training_cost,fixed_uncached=fixed_cost,sampled=sampled_cost,
                               application_total=training_cost+fixed_cost+sampled_cost))
         write_json(out,values)
@@ -467,7 +503,7 @@ def main():
     mid.add_argument("arm",choices=ARMS,nargs="?")
     for name in ("fixed","sampled"):
         ev=commands.add_parser(name)
-        ev.add_argument("arm",choices=ARMS if name=="fixed" else ("untouched",*ARMS))
+        ev.add_argument("arm",choices=ARMS if name=="fixed" or SAMPLED_BASELINE is not None else ("untouched",*ARMS))
         ev.add_argument("--execute",action="store_true",required=True)
     commands.add_parser("report")
     args=parser.parse_args()
