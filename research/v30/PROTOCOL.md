@@ -1,0 +1,25 @@
+# V3.0 supplementary evaluation protocol
+
+The supplementary panel measures transfer of manufacturing discrimination to new simulated optical lineages. Its results will be reported separately from the 24 legacy development briefs. The sealed final panel has a separate protocol and is outside this experiment.
+
+## Physical design and eligibility
+
+Generate three distinct pools from each of eight specified glass sequences and stop positions, using seed 301217 and the exact recipes in `physics.py`. Each pool has eight separately perturbed starting prescriptions. Air clearances range from 0.002 to 0.16 mm before perturbation, providing a controlled tolerance challenge. Designs span doublets and triplets, one- and three-degree fields, and fixed and focus-adjustable processes. MTF requirements are calibrated from clean traces with minimum floors. No model choice or score enters panel construction.
+
+Keep the existing focal, package and pupil requirements, the 25-trial constrained refinement, the 128-point pupil grid with 256-point MTF boundary checks, and the 62.5% simulated-yield threshold. Require at least two nominally feasible candidates and confirm all eight nominal decisions on the 256-point grid. Pick one ordered pair on eight construction builds, using the feasible yield extremes and a minimum 25-point gap. Keep the brief only if the same pair retains at least 25 points and a two-sided exact McNemar p-value of at most 0.05 on the 16-build qualification stream. This is an eligibility screen for an engineered challenge. The p-values have no confirmatory model interpretation.
+
+Score every feasible action on a separate set of 32 paired builds. Use common draws within each brief for matched comparisons and distinct streams across purposes. Freeze the retained physical briefs, their two display orders, the selected pair and scoring records before any V3 training or model evaluation. Retain every qualifying pool in the fixed attempt set, including any whose fresh scoring gap is smaller or reverses. Require at least six qualified lineages. The loader checks prescription identities, lineage membership and scale-normalized geometry across the training, legacy development and supplementary cohorts.
+
+## Model comparison
+
+Evaluate untouched Qwen3.5-4B and both matched update-36 samplers. Report fixed-choice and unrestricted results at the original display order and a rotation of four positions with the same local IDs. Fixed choice sums joint probabilities from the untouched chat boundary through clean termination for the compact and one-space JSON forms. Unrestricted generation uses eight matched, separately seeded completions per order at temperature 1, top-p 1 and at most 64 tokens. Award zero feasibility, yield and pass to invalid outputs. Preserve the strict JSON contract and report parse errors and completion failures.
+
+The single primary comparison is **yield-aware minus nominal-only expected simulated yield conditional on nominal feasibility in fixed choice**. Compute it over all feasible actions. Average orders within brief, then briefs within lineage, then lineages equally. Report paired differences in signed percentage points, all lineage effects, a 95% lineage bootstrap interval, and an exact two-sided lineage sign-flip p-value under symmetry of paired lineage differences. Lineage, rather than prompt, sample or build, is the inferential unit. With eight lineages the minimum p-value is 0.0078125. The interval and test condition on this synthetic design and the trained seed.
+
+For corroboration, report unrestricted yield conditional on feasibility using pooled feasible responses across the two orders. Report the number of jointly estimable briefs and lineages. For each mode, report nominal feasibility, validity, expected manufacturing yield, threshold pass rate, oracle regret, and the probability of choosing the high member of the registered pair conditional on choosing either member. Report pair coverage with that comparison. Comparisons against untouched Qwen and all other endpoints are descriptive.
+
+Support for manufacturing-specific transfer requires a positive primary effect with a two-sided lineage sign-flip p-value of at most 0.05, plus a positive unrestricted conditional effect with all lineages represented. Read overall unrestricted yield, feasibility and validity alongside that result. An isolated increase in JSON validity or overall pass rate is insufficient. A primary null or imprecise result leaves the transfer question open.
+
+## Scope of the evidence
+
+The panel probes transfer across new synthetic prescriptions and glass sequences under the same tolerance simulator, especially the effect of air clearance. It cannot establish transfer to other manufacturing failure mechanisms, physical lots or the sealed final panel. The eight template families are the intended independent units and share the same optical modeling assumptions. Common draws reduce Monte Carlo noise on paired action contrasts. The 32 scoring builds still give a 3.125-point per-action yield grid, and threshold classification near 62.5% can change with further draws.
