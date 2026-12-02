@@ -5,6 +5,7 @@ import json
 import math
 import runpy
 from collections import defaultdict
+from dataclasses import replace
 from itertools import combinations, product
 from statistics import mean
 
@@ -17,6 +18,7 @@ from lux_frontier.v2.grading import digest, grade
 from lux_frontier.v2.rl import seed_for
 from research.v29.continue_run import write
 from research.v30.diagnostics import factors, unrestricted_weights
+from research.v30.physics import means as draw_means
 
 EV = runpy.run_path("research/v28-eval/evaluate.py")
 ARMS = EV["ARMS"]
@@ -25,6 +27,7 @@ SAMPLES = EV["SAMPLES"]
 MAX_TOKENS = EV["MAX_TOKENS"]
 PREFILL_RATE = 0.33 / 1e6
 GENERATED_RATE = 1.005 / 1e6
+FORMS = ("compact", "spaced", "equal_prefix")
 
 
 def call_quote(prompt, tails, mode):
@@ -84,7 +87,7 @@ async def collect(
                 p is None or not math.isfinite(p) or p > 0 for p in selected
             ):
                 raise ValueError("unaligned fixed-choice continuation probabilities")
-            return sum(selected)
+            return selected
 
         async def generate(index):
             namespace = "v30-supplement" if supplement else "v28-full-development"
@@ -119,7 +122,8 @@ async def collect(
             }
 
         if mode == "fixed":
-            score = EV["fixed"](ex, await asyncio.gather(*(probe(t) for t in tails)))
+            token_logps = await asyncio.gather(*(probe(t) for t in tails))
+            score = fixed_receipt(ex, token_logps)
         else:
             score = EV["unrestricted"](
                 ex, await asyncio.gather(*(generate(i) for i in range(SAMPLES)))
@@ -139,6 +143,291 @@ async def collect(
             flush=True,
         )
     return rows
+
+
+def fixed_receipt(example, token_logps):
+    return {
+        **EV["fixed"](example, [sum(path) for path in token_logps]),
+        "token_logps": token_logps,
+    }
+
+
+def forced_probabilities(row, tails):
+    paths = row.get("token_logps")
+    if paths is None:
+        return {}
+    if any(
+        len(logps) != len(tail) or any(not math.isfinite(p) or p > 0 for p in logps)
+        for logps, tail in zip(paths, tails, strict=True)
+    ) or not np.allclose(
+        [sum(path) for path in paths], row["joint_logps"], rtol=0, atol=1e-12
+    ):
+        raise ValueError("invalid token-level fixed-choice receipt")
+    # The plan verifies that each tail ends with digit, closing brace, and stop.
+    digits = np.asarray([path[-3] for path in paths]).reshape(2, 8)
+    probabilities = np.exp(digits - np.logaddexp.reduce(digits, axis=1, keepdims=True))
+    return dict(zip(FORMS, (*probabilities, probabilities.mean(axis=0)), strict=True))
+
+
+def paired_sensitivity(table, *, equal_lineages):
+    result = {}
+    lineages = sorted({r["lineage"] for r in table.values()})
+    for right, left in combinations(ARMS, 2):
+        groups = defaultdict(list)
+        paired = []
+        for task, row in table.items():
+            if row[left] is not None and row[right] is not None:
+                groups[row["lineage"]].append(100 * (row[left] - row[right]))
+                paired.append(task)
+        dropped = {}
+        for lineage in lineages:
+            remaining = [deltas for name, deltas in groups.items() if name != lineage]
+            n = sum(map(len, remaining))
+            if not n:
+                pp = None
+            elif equal_lineages:
+                pp = mean(mean(deltas) for deltas in remaining)
+            else:
+                pp = sum(map(sum, remaining)) / n
+            dropped[lineage] = {
+                "pp": pp,
+                "paired_briefs": n,
+                "paired_lineages": len(remaining),
+            }
+        result[f"{left}-{right}"] = {
+            "eligible_briefs": len(table),
+            "jointly_estimable_brief_ids": sorted(paired),
+            "leave_one_lineage_out": dropped,
+        }
+    return result
+
+
+def descriptive_scores(rows, metric, *, equal_lineages, contrasts_only=False):
+    expected = {
+        r["task"]: r["lineage"] for r in rows if r["contrast"] or not contrasts_only
+    }
+    orders = defaultdict(list)
+    for row in rows:
+        if row["task"] in expected:
+            orders[row["task"], row["arm"]].append(row[metric])
+    by_brief = {}
+    for task, lineage in expected.items():
+        values = {}
+        for arm in ARMS:
+            scores = orders[task, arm]
+            values[arm] = (
+                mean(scores) if len(scores) == 2 and None not in scores else None
+            )
+        by_brief[task] = {
+            "lineage": lineage,
+            **values,
+            "differences": {
+                f"{b}-{a}": 100 * (values[b] - values[a])
+                if values[b] is not None and values[a] is not None
+                else None
+                for a, b in combinations(ARMS, 2)
+            },
+        }
+
+    def aggregate(items):
+        clusters = defaultdict(list)
+        for lineage, value in items:
+            if value is not None:
+                clusters[lineage].append(value)
+        if not clusters:
+            return None
+        if equal_lineages:
+            return mean(mean(values) for values in clusters.values())
+        return sum(map(sum, clusters.values())) / sum(map(len, clusters.values()))
+
+    return {
+        "means": {
+            a: aggregate((r["lineage"], r[a]) for r in by_brief.values()) for a in ARMS
+        },
+        "by_brief": by_brief,
+        "effects": {
+            pair: {
+                "pp": aggregate(
+                    (r["lineage"], r["differences"][pair]) for r in by_brief.values()
+                ),
+                "paired_briefs": len(details["jointly_estimable_brief_ids"]),
+                **details,
+            }
+            for pair, details in paired_sensitivity(
+                by_brief, equal_lineages=equal_lineages
+            ).items()
+        },
+    }
+
+
+def rescore_legacy(rows, examples, draws):
+    fresh = {}
+    for key, example in examples.items():
+        outcomes = {}
+        for i, outcome in example.task["outcomes"].items():
+            bits = draws[key[0]]["passes"].get(i)
+            outcomes[i] = (
+                {
+                    **outcome,
+                    "simulations": {
+                        **outcome["simulations"],
+                        "development": {
+                            "passed": sum(bits),
+                            "tested": len(bits),
+                        },
+                    },
+                }
+                if bits is not None
+                else outcome
+            )
+        fresh[key] = replace(example, task={**example.task, "outcomes": outcomes})
+    rescored = []
+    for row in rows:
+        key = (row["task"], row["order"])
+        if row["mode"] == "fixed":
+            weights = np.exp(row["joint_logps"]).reshape(2, 8).sum(0)
+            weights /= weights.sum()
+        else:
+            weights = unrestricted_weights(row, SAMPLES)
+        rescored.append(
+            {
+                **row,
+                **EV["evaluate"](fresh[key], weights, row["validity"]),
+                # Contrast eligibility was registered on the historical streams.
+                "contrast": row["contrast"],
+            }
+        )
+    return rescored
+
+
+def add_yield_diagnostics(report, rows, *, equal_lineages):
+    for mode in MODES:
+        for metric in ("yield", "conditional"):
+            table = report[mode][metric]
+            extras = paired_sensitivity(
+                table["by_brief"], equal_lineages=equal_lineages
+            )
+            for pair, details in extras.items():
+                table["effects"][pair].update(details)
+        # Outside the enumerated forms, fixed-path yield is unobserved. This
+        # contribution counts that residual probability as zero.
+        report[mode]["unconditional_yield"] = descriptive_scores(
+            [
+                {
+                    **r,
+                    "unconditional_yield": r["yield"] * r["validity"]
+                    if mode == "fixed"
+                    else r["yield"],
+                }
+                for r in rows
+                if r["mode"] == mode
+            ],
+            "unconditional_yield",
+            equal_lineages=equal_lineages,
+        )
+    return report
+
+
+def forced_report(rows, examples, tails, *, fresh=None):
+    presentations = []
+    coverage = {a: 0 for a in ARMS}
+    scores = defaultdict(list)
+    registered_stream = "historical" if fresh is not None else "supplement_scoring"
+    for row in rows:
+        if row["mode"] != "fixed":
+            continue
+        key = (row["task"], row["order"])
+        example = examples[key]
+        p = forced_probabilities(row, tails)
+        identity = {k: row[k] for k in ("task", "order", "arm", "lineage", "contrast")}
+        presentations.append(
+            {
+                **identity,
+                "candidate_probabilities": {
+                    name: p[name].tolist() if p else None for name in FORMS
+                },
+            }
+        )
+        coverage[row["arm"]] += bool(p)
+        for stream in (
+            (registered_stream, "fresh") if fresh is not None else (registered_stream,)
+        ):
+            grades = EV["shared"].old.graded(example.task, "development")
+            feasible = [g.nominal_pass for g in grades]
+            build_yields = (
+                draw_means(fresh[key[0]])
+                if stream == "fresh"
+                else {g.starter_id: g.yield_fraction for g in grades}
+            )
+            for form in FORMS:
+                y = (
+                    float(p[form] @ [build_yields.get(i, 0.0) for i in range(1, 9)])
+                    if p
+                    else None
+                )
+                nominal = float(p[form] @ feasible) if p else None
+                scores[stream, form].append(
+                    {
+                        **identity,
+                        "yield": y,
+                        "nominal": nominal,
+                        "conditional": y / nominal if nominal else None,
+                    }
+                )
+    result = defaultdict(dict)
+    for (stream, form), entries in scores.items():
+        result[stream][form] = {
+            metric: descriptive_scores(
+                entries,
+                metric,
+                equal_lineages=fresh is None,
+                contrasts_only=metric == "conditional" and fresh is not None,
+            )
+            for metric in ("nominal", "yield", "conditional")
+        }
+    return {
+        "presentations_with_token_logps": coverage,
+        "legacy_untouched_source": "archived joint paths; token log probabilities unavailable"
+        if fresh is not None
+        else None,
+        "presentations": presentations,
+        "scores": dict(result),
+    }
+
+
+def evaluation_reports(
+    legacy_rows, supplement_rows, legacy, panel, pairs, tails, fresh
+):
+    legacy_examples = {(e.task["task_id"], e.order): e for e, _ in legacy}
+    supplemental_examples = {(e.task["task_id"], e.order): e for e, _ in panel}
+    contrasts = {
+        e.task["task_id"]
+        for e, _ in legacy
+        if EV["shared"].old.contrasts(e.task, "development")
+    }
+    if len(contrasts) != 5 or any(
+        r["contrast"] != (r["task"] in contrasts) for r in legacy_rows
+    ):
+        raise ValueError("legacy contrast roster differs from the registered five")
+    historical = EV["consolidated"](legacy_rows)
+    fresh_rows = rescore_legacy(legacy_rows, legacy_examples, fresh)
+    return {
+        "development": add_yield_diagnostics(
+            historical, legacy_rows, equal_lineages=False
+        ),
+        "development_fresh": add_yield_diagnostics(
+            EV["consolidated"](fresh_rows), fresh_rows, equal_lineages=False
+        ),
+        "supplement": add_yield_diagnostics(
+            supplement_report(supplement_rows, panel, pairs),
+            supplement_rows,
+            equal_lineages=True,
+        ),
+        "forced_digit": {
+            "legacy": forced_report(legacy_rows, legacy_examples, tails, fresh=fresh),
+            "supplement": forced_report(supplement_rows, supplemental_examples, tails),
+        },
+    }
 
 
 def supplement_report(rows, panel, registered_pairs):

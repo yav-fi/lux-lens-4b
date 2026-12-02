@@ -81,6 +81,10 @@ For each of 143 frozen training briefs, sort feasible actions by the sum of thei
 
 Of the 98 historically replicated contrasts, 80 admit a full feasible-action split. On fresh draws, the strongest archived pair kept the same direction in 79 of the 80 briefs and a gap of at least 25 pp in 78. The stricter all-cross-pairs qualification retained **78 briefs**, including **50 all-feasible briefs**. The median weakest certified gap was **46.88 pp**. The matched schedule therefore has 156 manufacturing-bearing presentations, 100 of them with tied nominal rewards across all eight choices. The existing training roster supplies that signal without adding synthetic training briefs. Retaining the rest of the roster preserves nominal training coverage. On the same qualified prompts and archived yield-arm logits from the first 36 updates, the proposed reward raises the exact mean manufacturing logit-gradient L1 from 0.02102 to 0.03258, about 55%. This fixed-policy replay predicts a stronger signal. V3's learned effect and how quickly its gradient decays remain unmeasured.
 
+## Evaluation amendment
+
+The December 2 amendment adds token-level fixed-path records, forced-prefix selection diagnostics, historical and fresh legacy scores, and lineage and coverage sensitivities. The registered supplemental primary and training recipe continue to apply. The original and amended plan hashes are recorded in the freeze. [Evaluation amendment](EVALUATION_AMENDMENT.md) · [Preservation and reproduction](REPRODUCTION.md)
+
 ## Execution and recovery
 
 From the repository root, the following command performs both paid arms and both evaluations when the operator authorizes execution and pruning of superseded V3 recovery states.

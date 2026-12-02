@@ -312,15 +312,12 @@ def factors(rows, panel, *, samples=8):
         block = {}
         for arm in ARMS:
             data = split[mode, arm]
-            block[arm] = {
-                "first_position_mass": mean(
-                    a for _, _, a, _, _, _ in data if a is not None
-                ),
-                "first_half_mass": mean(
-                    a for _, _, _, a, _, _ in data if a is not None
-                ),
-                "id_1_mass": mean(a for _, _, _, _, a, _ in data if a is not None),
-            }
+            block[arm] = {}
+            for index, key in enumerate(
+                ("first_position_mass", "first_half_mass", "id_1_mass"), 2
+            ):
+                values = [r[index] for r in data if r[index] is not None]
+                block[arm][key] = mean(values) if values else None
             if mode == "fixed":
                 block[arm]["form_mass"] = np.mean(
                     [r["form_mass"] for *_, r in data], axis=0

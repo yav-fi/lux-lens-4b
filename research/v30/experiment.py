@@ -37,6 +37,7 @@ BUDGET_USD = 12.0
 RECOVERY_NAME = re.compile(r"v30-recovery-(006|012|018|024|030)")
 ARCHIVE = Path("outputs/v28-full-development")
 FREEZE = Path(__file__).with_name("freeze.json")
+EVALUATION_AMENDMENT = "2026-12-02"
 
 
 def rewards(example, arm, tiers):
@@ -221,6 +222,7 @@ def prepare(*, require_freeze=False):
     )
     plan = {
         "version": "3.0",
+        "evaluation_amendment": EVALUATION_AMENDMENT,
         "model": grpo.MODEL,
         "seed": shared.SEED,
         "rank": grpo.RANK,
@@ -290,6 +292,7 @@ def prepare(*, require_freeze=False):
             for p in (
                 *sorted(Path(__file__).parent.glob("*.py")),
                 FREEZE.with_name("PROTOCOL.md"),
+                FREEZE.with_name("EVALUATION_AMENDMENT.md"),
                 Path(grpo.__file__),
                 Path(shared.__file__),
                 Path("research/v28-eval/evaluate.py"),
@@ -311,6 +314,7 @@ def prepare(*, require_freeze=False):
         renderer,
         evidence["tiers"],
         keys,
+        evidence["development_draws"],
     )
 
 
@@ -497,7 +501,7 @@ def training_report():
 
 
 async def execute(
-    plan, batches, legacy, panel, baseline, tokenizer, renderer, tiers, pairs
+    plan, batches, legacy, panel, baseline, tokenizer, renderer, tiers, pairs, fresh
 ):
     from tinker.auth import tinker_has_credentials
 
@@ -545,9 +549,16 @@ async def execute(
                 "plan": digest(plan),
                 "training_mechanisms": training_report(),
                 "token_reservations_usd": budget.spent,
-                "development": evaluation.EV["consolidated"](older_rows),
                 "development_mechanisms": factors(older_rows, legacy),
-                "supplement": evaluation.supplement_report(newer_rows, panel, pairs),
+                **evaluation.evaluation_reports(
+                    older_rows,
+                    newer_rows,
+                    legacy,
+                    panel,
+                    pairs,
+                    plan["fixed_tails"],
+                    fresh,
+                ),
             }
             write(ROOT / "results.json", report)
             summary = report["supplement"]["fixed"]["conditional"]["effects"][

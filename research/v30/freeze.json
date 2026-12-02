@@ -2,5 +2,7 @@
   "version": "3.0",
   "frozen_on": "2026-12-02",
   "evidence_content_sha256": "6e4fcd1a0be755e55ade8f14160e0d8b41238db397b2dcfd0c8ca09139f16d3a",
-  "method_sha256": "008de31844c7dcbf09217c0b5d7a12776c410bba8cfac1a9be6d0a5c886a007e"
+  "method_sha256": "0c154f6541bce7da9c3cfdae9a872e8f92d50bd4af55b384732238cf443b1d59",
+  "evaluation_amended_on": "2026-12-02",
+  "previous_method_sha256": "008de31844c7dcbf09217c0b5d7a12776c410bba8cfac1a9be6d0a5c886a007e"
 }
