@@ -17,6 +17,7 @@ case "$stage" in
   cpu-shard) module=cpu_shard ;;
   select|score|calibration-roster|score-calibration|confirmation-roster|score-confirmation|status|assess) module=freeze; set -- "$stage" "$@" ;;
   plan|freeze|execute) module=experiment; set -- "$stage" "$@" ;;
+  export-recovery) module=recovery.resume ;;
   smoke) module=smoke ;;
   *) printf 'Unknown V3.1 stage: %s\n' "$stage" >&2; exit 2 ;;
 esac
