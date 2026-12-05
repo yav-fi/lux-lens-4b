@@ -90,23 +90,47 @@ The first 20 training proposals use the archived `outputs/v31/expansion-optics.p
 runner if interrupted. Subsequent guarded ranges use the current runner and a
 separate output tree. Resume a range with the same flags and indices.
 
-Selection reports quota failures without writing a roster. Generate more
-local proposals if the audited qualification rates justify it. Once all
-quotas pass, generate the independent scoring builds and freeze the receipt.
-Use `--recipe margins-recheck` or `--recipe margins-spacer` if the independent
-challenge proposals come from that margin recipe. These paths can use qualified training proposals
-across the completed local diagnostics.
+The December 4 amendment uses these disjoint batches. In the amended
+confirmation command, `--start` and `--count` count parent blocks. Existing
+guarded confirmation results cover proposal slots 0–159, or blocks 0–19.
+Resume interrupted work with the same flags and ranges.
 
 ```sh
-sh research/v31/run.sh select --recipe calibrated
+sh research/v31/run.sh amended focus --start 0 --count 20 --workers 4
+sh research/v31/run.sh amended train --start 0 --count 60 --workers 6
+sh research/v31/run.sh amended confirmation --start 20 --count 12 --workers 6
+sh research/v31/run.sh status --recipe amended
+```
+
+Selection reports quota failures without writing a roster. Once the amended
+training inventory and the six independent lineages per stratum are ready,
+freeze membership first. Then generate fresh independent scoring draws and
+build the run freeze. The frozen calibration roster is reused.
+
+```sh
+sh research/v31/run.sh select --recipe amended
 sh research/v31/run.sh score --workers 8
 sh research/v31/run.sh plan
 sh research/v31/run.sh freeze
 ```
 
-Select `--recipe expansion-spacer` when the roster uses confirmation proposals
-from the guarded spacer expansion. The roster check recomputes disjoint best
-sets and the physical identity of each nominated pair from the saved draws.
+The roster check recomputes disjoint best sets and the physical identity of
+each nominated pair from the saved draws.
+
+## December 5 inventory decision
+
+The independent 24-lineage panel can be locked and scored while training
+proposals continue. The scoring stage uses fresh local optical simulation.
+
+```sh
+sh research/v31/run.sh confirmation-roster
+sh research/v31/run.sh score-confirmation --workers 6
+sh research/v31/run.sh assess
+```
+
+The [decision criteria](DECISION.md) define the noon assessment and document
+why the focus floor is proposed for removal. The [second CPU host runbook](CPU_HOST.md)
+contains exact provisioning, parity replay, transfer, and shutdown commands.
 
 ## Remote execution after explicit approval
 

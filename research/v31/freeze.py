@@ -3,14 +3,18 @@
 import argparse
 import json
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from copy import deepcopy
+from datetime import datetime
+from math import ceil
 from pathlib import Path
 from statistics import mean
+from zoneinfo import ZoneInfo
 
 from lux_frontier.v2.benchmark import write_envelope
 from lux_frontier.v2.grading import digest, load_envelope
+from research.v31 import balance
 from research.v31.lineages import check_membership
 from research.v31.optics import ROOT, SCORE_DRAWS, SEED, optical_dominance, simulated
 
@@ -22,7 +26,6 @@ CLEARANCE_FLOOR = 0.9942492007351013 - 0.03
 VALIDITY_FLOOR = 0.96
 NEW_FLOOR = 240
 REVERSAL_FLOOR = 24
-MECHANISM_FLOOR = 24
 HISTORICAL = 128
 SINGLES = ("shape", "alignment", "focus", "disagreement")
 STRATA = ("shape", "alignment", "disagreement", "reversal")
@@ -127,7 +130,13 @@ def nominal_informative(task):
     return 0 < count < len(task["outcomes"])
 
 
-def training_roster(data_root):
+def pool_identity(record):
+    return tuple(
+        sorted(c["identity"] for c in record["profiles"][0]["task"]["candidates"])
+    )
+
+
+def training_inventory(data_root):
     from research.v30.physics import frozen_data
 
     old, _, _ = frozen_data()
@@ -154,11 +163,14 @@ def training_roster(data_root):
             ROOT / "focus-depth",
             ROOT / "expansion",
             ROOT / "expansion-spacer",
+            ROOT / "amended",
         )
     )
     records = [
         record for source in training_sources for record in proposals("train", source)
     ]
+    if len({pool_identity(r) for r in records}) != len(records):
+        raise ValueError("duplicate physical training pools in proposal inventory")
     tiers = replicated_tiers([p for rec in records for p in rec["profiles"]])
 
     def rewarded_crossing(record):
@@ -188,48 +200,68 @@ def training_roster(data_root):
                 key=lambda item: (item[0]["task"]["task_id"] in tiers, item[0]["gap"]),
             )
             singles[mechanism].append(dict(rec, route=mechanism, profiles=[chosen]))
-    counts = {route: len(singles[route]) for route in SINGLES}
-    counts["reversal"] = len(reversals)
+    options = []
+    for rec in [r for route in SINGLES for r in singles[route]] + reversals:
+        ps, route = rec["profiles"], rec["route"]
+        exposure = Counter()
+        for profile in ps:
+            exposure.update(balance.mode_exposure(route, profile))
+        options.append(
+            {
+                **rec,
+                "slots": len(ps),
+                "reward": sum(p["task"]["task_id"] in tiers for p in ps),
+                "mixed": sum(nominal_informative(p["task"]) for p in ps),
+                "crossing": int(route == "reversal" and rewarded_crossing(rec)),
+                "modes": exposure,
+            }
+        )
+    counts = dict(Counter(r["route"] for r in options))
+    focus = singles["focus"]
+    available = {
+        "physical": counts,
+        "slots": sum(o["slots"] for o in options),
+        "reward": {
+            k: sum(o["reward"] for o in options if o["route"] == k)
+            for k in (*SINGLES, "reversal")
+        },
+        "mixed": sum(o["mixed"] for o in options),
+        "focus_parents": len({r["parent"] for r in focus}),
+        "rewarded_reversals": sum(o["crossing"] for o in options),
+        "mode_exposure": {
+            mode: sum(o["modes"][mode] for o in options) for mode in balance.MODES
+        },
+    }
+    old_mixed = sum(nominal_informative(t) for t in historical)
+    return historical, old_tiers, tiers, options, available, old_mixed
+
+
+def training_roster(data_root):
+    historical, old_tiers, tiers, options, available, old_mixed = training_inventory(
+        data_root
+    )
+    total = UPDATES * BATCH
     if (
-        counts["reversal"] < REVERSAL_FLOOR
-        or min(counts[r] for r in SINGLES) < MECHANISM_FLOOR
+        available["slots"] < total - len(historical)
+        or available["physical"].get("reversal", 0) < REVERSAL_FLOOR
+        or any(
+            available["physical"].get(route, 0) < 8
+            for route in SINGLES
+            if route != "focus"
+        )
+        or sum(available["reward"].values()) < 120
+        or old_mixed + available["mixed"] < 0.35 * total
+        or not available["rewarded_reversals"]
     ):
         raise ValueError(
-            f"training qualification below preregistered physical quotas: {counts}"
+            f"available training inventory below amended requirements: {available}"
         )
-    reversals = sorted(
-        reversals,
-        key=lambda r: (not rewarded_crossing(r), r["index"]),
-    )[:64]
-    chosen = {route: [] for route in SINGLES}
-    requested = UPDATES * BATCH - len(historical) - 2 * len(reversals)
-    n_mixed = sum(nominal_informative(t) for t in historical)
-    n_mixed += sum(
-        nominal_informative(p["task"]) for r in reversals for p in r["profiles"]
+    selected, balance_report = balance.choose(
+        options, total - len(historical), total, old_mixed
     )
-
-    def rank(record):
-        task = record["profiles"][0]["task"]
-        prefer_mixed = n_mixed < 0.42 * UPDATES * BATCH
-        return (
-            nominal_informative(task) != prefer_mixed,
-            task["task_id"] not in tiers,
-            record["index"],
-        )
-
-    for _ in range(requested):
-        available = [r for r in SINGLES if singles[r]]
-        if not available:
-            raise ValueError(
-                f"insufficient mechanism-qualified singles for 512 presentations: {counts}"
-            )
-        route = min(available, key=lambda r: (len(chosen[r]), SINGLES.index(r)))
-        pick = min(singles[route], key=rank)
-        singles[route].remove(pick)
-        chosen[route].append(pick)
-        n_mixed += nominal_informative(pick["profiles"][0]["task"])
+    n_mixed = old_mixed + sum(o["mixed"] for o in selected)
     roster = [{"task": t, "route": "historical"} for t in historical]
-    for rec in reversals + [r for route in SINGLES for r in chosen[route]]:
+    for rec in selected:
         roster.extend(
             {
                 "task": p["task"],
@@ -246,12 +278,7 @@ def training_roster(data_root):
         for r in roster
         if r["task"]["task_id"] in tiers
     }
-    if (
-        len(
-            {(r["source"], r["parent"], r["proposal"]) for r in roster if "parent" in r}
-        )
-        < NEW_FLOOR
-    ):
+    if len({pool_identity(r) for r in selected}) < NEW_FLOOR:
         raise ValueError("too few distinct new training pools")
     if not 0.35 <= n_mixed / len(roster) <= 0.55:
         raise ValueError(
@@ -271,8 +298,11 @@ def training_roster(data_root):
         )
         for route in (*SINGLES, "reversal")
     }
-    crossing_rewards = sum(rewarded_crossing(r) for r in reversals)
-    if not all(by_mechanism.values()) or not crossing_rewards:
+    crossing_rewards = sum(r["crossing"] for r in selected)
+    if (
+        any(not count for route, count in by_mechanism.items() if route != "focus")
+        or not crossing_rewards
+    ):
         raise ValueError(
             f"the matched reward has no verified signal for part of the curriculum: "
             f"{by_mechanism}, separately rewarded profile crossings={crossing_rewards}"
@@ -281,7 +311,8 @@ def training_roster(data_root):
         roster,
         roster_tiers,
         {
-            "available": counts,
+            "available": available,
+            "balance": balance_report,
             "nominal_informative": n_mixed,
             "new_manufacturing_presentations": new_tiers,
             "manufacturing_reward_by_mechanism": by_mechanism,
@@ -318,7 +349,12 @@ def confirmation_roster(data_root):
     audited = load_envelope(ROOT / "lineages.json", "audit")
     layout = {r["id"]: (tuple(r["signs"]), r["stop"]) for r in audited["parents"]}
     blocks = defaultdict(list)
-    for rec in proposals("confirmation", data_root):
+    records = proposals("confirmation", data_root)
+    if data_root == ROOT / "amended":
+        records += proposals("confirmation", ROOT / "expansion-spacer")
+    if len({r["index"] for r in records}) != len(records):
+        raise ValueError("duplicate independent confirmation proposal slots")
+    for rec in sorted(records, key=lambda r: r["index"]):
         blocks[rec["parent"]].append(rec)
     by_stratum = defaultdict(list)
     for key, recs in sorted(blocks.items()):
@@ -356,8 +392,8 @@ def confirmation_roster(data_root):
                 for p in challenge[:2]
             ]
         )
-    per_stratum = min(8, *(len(by_stratum[route]) for route in STRATA))
-    if per_stratum < 6:
+    per_stratum = 6
+    if any(len(by_stratum[route]) < per_stratum for route in STRATA):
         counts = {key: len(by_stratum[key]) for key in STRATA}
         raise ValueError(
             f"independent evaluation needs six lineages per stratum: {counts}"
@@ -419,11 +455,16 @@ def select(recipe):
     calibration_path = ROOT / "calibration-roster.json"
     if recipe == "initial":
         calibration = calibration_roster(ROOT)
-    elif calibration_path.exists():
+    elif recipe == "amended" or calibration_path.exists():
         calibration = load_envelope(calibration_path, "calibration")
     else:
         calibration = freeze_calibration()
-    confirmation = confirmation_roster(data_root)
+    confirmation_path = ROOT / "confirmation-roster.json"
+    confirmation = (
+        load_envelope(confirmation_path, "confirmation")
+        if recipe == "amended" and confirmation_path.exists()
+        else confirmation_roster(data_root)
+    )
     check_membership(
         *[[r["task"] for r in rows] for rows in (train, calibration, confirmation)]
     )
@@ -452,6 +493,17 @@ def freeze_calibration():
     rows = calibration_roster(ROOT / "calibrated")
     check_membership([], [r["task"] for r in rows], [])
     write_once(ROOT / "calibration-roster.json", rows, "calibration")
+    return rows
+
+
+def freeze_confirmation():
+    path = ROOT / "confirmation-roster.json"
+    if path.exists():
+        return load_envelope(path, "confirmation")
+    rows = confirmation_roster(ROOT / "amended")
+    calibration = load_envelope(ROOT / "calibration-roster.json", "calibration")
+    check_membership([], [r["task"] for r in calibration], [r["task"] for r in rows])
+    write_once(path, rows, "confirmation")
     return rows
 
 
@@ -494,6 +546,17 @@ def score(workers):
         {"roster": digest(roster), "outcomes": outcomes},
         "scoring",
     )
+
+
+def score_confirmation(workers):
+    rows = freeze_confirmation()
+    path = ROOT / "confirmation-scoring.json"
+    if path.exists():
+        if load_envelope(path, "scoring")["roster"] != digest(rows):
+            raise ValueError("confirmation scoring does not match frozen membership")
+        return
+    outcomes = score_records(rows, workers)
+    write_once(path, {"roster": digest(rows), "outcomes": outcomes}, "scoring")
 
 
 def apply_scoring(roster, scoring, name):
@@ -540,6 +603,109 @@ def readiness(recipe):
     print(json.dumps(result, indent=2))
 
 
+def assess():
+    historical, _, _, options, available, old_mixed = training_inventory(
+        ROOT / "amended"
+    )
+    old_slots = len(historical)
+    full = UPDATES * BATCH
+    confirmation_path = ROOT / "confirmation-roster.json"
+    panel = (
+        load_envelope(confirmation_path, "confirmation")
+        if confirmation_path.exists()
+        else []
+    )
+    result = {
+        "observed_at": datetime.now(ZoneInfo("America/New_York")).isoformat(),
+        "historical_presentations": old_slots,
+        "historical_nominal_informative": old_mixed,
+        "inventory": available,
+        "confirmation_lineages_by_stratum": dict(
+            Counter(k for k, _ in {(r["stratum"], r["lineage"]) for r in panel})
+        ),
+        "confirmation_score_ready": (ROOT / "confirmation-scoring.json").exists(),
+        "confirmation_briefs_scored": sum(
+            (ROOT / "scoring" / (digest(r["task"]) + ".json")).exists() for r in panel
+        ),
+        "confirmation_roster_sha256": digest(panel) if panel else None,
+        "approved_full_curriculum": False,
+        "proposed_full_without_focus_floor": None,
+        "proposed_smaller_without_focus_floor": None,
+    }
+    new_slots = full - old_slots
+    result["approved_full_inventory_gaps"] = {
+        "new_presentations": max(0, new_slots - available["slots"]),
+        "new_reward_presentations": max(0, 120 - sum(available["reward"].values())),
+        "strict_reversal_pools": max(
+            0, REVERSAL_FLOOR - available["physical"].get("reversal", 0)
+        ),
+        "nominal_informative": max(
+            0, ceil(0.35 * full) - old_mixed - available["mixed"]
+        ),
+        "non_aperture_presentations": max(
+            0,
+            ceil(new_slots / 2)
+            - (available["slots"] - available["mode_exposure"]["aperture"]),
+        ),
+    }
+
+    def preview(total):
+        new = total - old_slots
+        reward_floor = (
+            120 if total == full else max(48, ceil(120 * new / (full - old_slots)))
+        )
+        if available["slots"] < new or sum(available["reward"].values()) < reward_floor:
+            return None
+        try:
+            selected, coverage = balance.choose(
+                options,
+                new,
+                total,
+                old_mixed,
+                reward_floor=reward_floor,
+            )
+        except ValueError as error:
+            # A solver limit is an inconclusive preview, rather than proof of infeasibility.
+            if "time limit" in str(error).lower():
+                result.setdefault("inconclusive_doses", []).append(total)
+            return None
+        return {
+            "presentations": total,
+            "updates": total // BATCH,
+            "checkpoint_updates": sorted(
+                {s for s in STEPS if s <= total // BATCH} | {total // BATCH}
+            ),
+            "new_reward_floor": reward_floor,
+            "new_reward": sum(r["reward"] for r in selected),
+            "focus_reward": sum(r["reward"] for r in selected if r["route"] == "focus"),
+            "nominal_informative": old_mixed + sum(r["mixed"] for r in selected),
+            **coverage,
+        }
+
+    # Keep the assessment key used by the already running generation queue.
+    result["proposed_full_without_focus_floor"] = preview(full)
+    result["approved_full_curriculum"] = (
+        result["proposed_full_without_focus_floor"] is not None
+    )
+    if result["proposed_full_without_focus_floor"] is None:
+        upper = min(full - BATCH, BATCH * ((old_slots + available["slots"]) // BATCH))
+        # Forty-eight reversal presentations must fit under the 35% route cap.
+        lower = BATCH * ceil((old_slots + ceil(2 * REVERSAL_FLOOR / 0.35)) / BATCH)
+        for total in range(upper, lower - 1, -BATCH):
+            if choice := preview(total):
+                result["proposed_smaller_without_focus_floor"] = choice
+                break
+    if result["approved_full_curriculum"]:
+        result["recommendation"] = "approved_full_curriculum"
+    elif result["proposed_smaller_without_focus_floor"]:
+        result["recommendation"] = "smaller_curriculum_subject_to_amendment"
+    elif result.get("inconclusive_doses"):
+        result["recommendation"] = "feasibility_inconclusive_for_listed_doses"
+    else:
+        result["recommendation"] = "insufficient_inventory_for_confirmatory_curriculum"
+    print(json.dumps(result, indent=2, sort_keys=True))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -549,6 +715,9 @@ def main():
             "score",
             "calibration-roster",
             "score-calibration",
+            "confirmation-roster",
+            "score-confirmation",
+            "assess",
             "status",
         ),
     )
@@ -562,8 +731,9 @@ def main():
             "margins-spacer",
             "expansion",
             "expansion-spacer",
+            "amended",
         ),
-        default="calibrated",
+        default="amended",
     )
     args = parser.parse_args()
     if args.action == "select":
@@ -573,6 +743,13 @@ def main():
     elif args.action == "calibration-roster":
         rows = freeze_calibration()
         print({"briefs": len(rows), "lineages": len({r["lineage"] for r in rows})})
+    elif args.action == "confirmation-roster":
+        rows = freeze_confirmation()
+        print({"briefs": len(rows), "sha256": digest(rows)})
+    elif args.action == "score-confirmation":
+        score_confirmation(args.workers)
+    elif args.action == "assess":
+        assess()
     elif args.action == "score-calibration":
         rows = load_envelope(ROOT / "calibration-roster.json", "calibration")
         scores = score_records(rows, args.workers)

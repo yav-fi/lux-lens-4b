@@ -33,25 +33,53 @@ confirmation panel is separate from both and from the reserved final evaluation.
   at least 15 points in each direction. The provisional profiles address
   simulated robustness under stated error processes.
 
+### December 4, 2026 curriculum amendment
+
+Scout focus sensitivity on the prescriptions retained after all 25 nominal
+refinement trials. Use eight independent builds in a scout-only namespace.
+Advance focus pools when the scout separates two nominally feasible candidates
+by at least two passes and the focus ablation rescues at least two optical
+failures. Apply the original construction, replication, qualification and
+reward-tier tests on their own draws to every pool retained for training.
+Alternate two focus recipes. In two of every three new training proposals,
+reduce one designated starter's stop diameter to 74% of its original value
+to increase mixed feasibility. Preserve the reference prescription, hold the
+common brief fixed within the pool, and count mixed feasibility only after
+refinement and nominal verification.
+
 ## Curriculum and matched optimization
 
-Use 512 presentations per arm over 64 updates of eight. Select 128 historical
-briefs and target 64 independent new two-profile pools, giving 256 new
-single-profile slots. Fill unused reversal slots with qualified singles, taking
-the route with the fewest selected pools, breaking ties by the fixed route order.
+Use 512 presentations per arm over 64 updates of eight, including 128 historical
+and 384 new presentations. Select 24–64 strict reversal pools, each contributing
+two profiles. Fill the remaining new slots with qualified single-profile pools.
 Training proposals can fill a different single-profile mechanism only when its
 ablation qualifies. A pool that fails the strict reversal rule can contribute
 one independently verified optical profile. Confirmation strata retain their
 preassigned challenge mechanisms.
-Use the registered minimum of 24 reversal pools and 24 single-profile pools for
-each route. Require 240 distinct new physical pools, 120 new independently
-verified manufacturing-bearing presentations, and 35–55% nominally informative
-presentations, with a 42% selection target. Check that each mechanism actually
-supplies verified manufacturing reward and that at least one reversal contributes
-opposite reward rankings under both profiles. Prioritize those reversals in
-the paired-profile slots. Drop near-duplicate parent designs
-identified in the audit. Present a route-balanced schedule throughout the
-optimization, with deterministic matched ID and display permutations.
+Include at least eight pools for each of shape, alignment and clearance
+disagreement. The approved December 4 focus amendment includes every
+independently qualified focus pool and removes the minimum counts for focus
+pools, parents and verified tiers. Focus follows the same physical and reward
+qualification tests as before. Report retained focus pool, parent and tier
+counts and treat focus coverage as limited. Require at least 120 independently
+verified new reward-bearing presentations, at least one in each of shape,
+alignment, clearance disagreement and reversal, and at least one reversal with
+verified opposite reward rankings under both profiles. Limit each route to 35%
+of new presentations. Limit each shared physical failure mode to 50% of new
+presentations. Count nominated shape, focus and alignment routes in their
+respective shape, focus and aperture modes. Count pupil-throughput failures in
+the aperture mode. Also count the shape, focus or aperture mode when the
+corresponding ablation rescues at least four failures and at least half of the
+fragile action's optical failures. Count geometry exposure when fewer than 60%
+of the fragile action's failures are optical. Mode counts can overlap and each
+profile of a reversal counts separately. Exclude near-duplicate audited parents.
+
+Keep 35–55% of all presentations nominally informative and target 42%. Select
+the roster by maximizing verified reward exposure and audited parent diversity,
+with a smaller weight on distance from the nominal target. Verify all hard
+constraints on the selected roster. Spread each route proportionally throughout
+optimization with deterministic matched ID and display permutations. A failure
+to fill the approved roster requires a separate amendment before training.
 
 The nominal reward and verified V3.0 manufacturing tier reward carry over.
 Require at least a 25-point cross-tier gap in both the construction and
@@ -93,13 +121,17 @@ tokenizer contract in the frozen method. Preserve all pre-V3.1 checkpoints.
 
 ## Independent confirmation
 
-Select up to eight eligible synthetic parent lineages per challenge stratum,
-equally across the shape, alignment, clearance disagreement and profile
-reversal strata. Require at least six per stratum. Each parent supplies two
+Select exactly six eligible synthetic parent lineages in each of the shape,
+alignment, clearance disagreement and profile reversal strata, for 24 total.
+Each parent supplies two
 representative briefs and two challenge briefs. Prefer unused power-layout and
 stop groups in a round robin, breaking ties by the fixed parent order.
-Choose challenge briefs from physics qualification
-only. Representative briefs are kept with weak or absent oracle headroom.
+For new parents, visit the three reserved representative slots in order,
+stopping after two pass. Skip challenge slots if two representatives cannot be
+obtained. Then visit the five reserved challenge slots in order, stopping after
+two singles qualify or after one strict two-profile reversal qualifies. Retain
+and audit earlier completed proposals. Choose challenge briefs from physics
+qualification only. Keep representative briefs with weak or absent oracle headroom.
 Do not replace a selected brief after inspecting its fresh scoring builds.
 
 Primary outcome is unrestricted simulated manufacturing yield; malformed or

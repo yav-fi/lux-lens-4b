@@ -12,8 +12,10 @@ case "$stage" in
   shape-probe) module=shape_probe ;;
   focus-probe) module=focus_probe ;;
   expansion) module=expansion ;;
+  amended) module=amended_generation ;;
   oracle) module=oracle ;;
-  select|score|calibration-roster|score-calibration|status) module=freeze; set -- "$stage" "$@" ;;
+  cpu-shard) module=cpu_shard ;;
+  select|score|calibration-roster|score-calibration|confirmation-roster|score-confirmation|status|assess) module=freeze; set -- "$stage" "$@" ;;
   plan|freeze|execute) module=experiment; set -- "$stage" "$@" ;;
   smoke) module=smoke ;;
   *) printf 'Unknown V3.1 stage: %s\n' "$stage" >&2; exit 2 ;;
