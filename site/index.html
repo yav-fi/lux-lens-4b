@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lux Lens 4B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm technical explainer, an optical designer's notebook rather than a pitch
+   IDEA   a lens-design plate: white ink on navy, gold only where light comes to focus or a choice is made
+   PICTURE a live Snell's-law ray trace through the Cooke triplet, light pulses travelling to gold focal points
+   COLOUR navy ground #0b1a33, white ink, gold #d9b25f as the single accent (fixed in both themes, by request)
+   TYPE   Fraunces for titles, Inter for text and figures
+   LAYOUT title across the top, full-width trace beneath; stations as a route; factory as plots + build grid; stacks under 600px */
+:root{color-scheme:dark;--bg:#0b1a33;--deep:#08142a;--ink:#f5f2ea;--gold:#d9b25f;--mute:color-mix(in srgb,var(--ink) 66%,var(--bg));--line:color-mix(in srgb,var(--ink) 16%,var(--bg));--panel:color-mix(in srgb,var(--ink) 4%,var(--bg))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.2vw,56px);max-width:17em}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:12px}
+h3{font-size:22px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--gold)}
+code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+code{overflow-wrap:anywhere;color:var(--gold)}
+pre{overflow-x:auto;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0;white-space:pre;color:var(--ink)}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.deep{background:var(--deep)}
+.mute{color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding:12px max(5vw,16px)}
+nav b{font-family:Fraunces,serif;font-size:19px;margin-right:auto}
+nav a{color:var(--ink);text-decoration:none;font-size:15px;padding:6px 0}
+nav a:hover{color:var(--gold)}
+.lede{font-size:18px;color:var(--mute);margin-top:16px}
+.fig{position:relative}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hero{height:clamp(260px,40vw,470px);margin-top:24px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:24px}
+.facts div{background:var(--bg);padding:14px 18px}
+.facts b{display:block;font-size:17px}
+.facts span{font-size:14px;color:var(--mute)}
+/* route */
+.route{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0 8px}
+.route::before{content:"";position:absolute;left:8%;right:8%;top:23px;height:1px;background:var(--line)}
+.stn{position:relative;background:none;border:0;color:var(--mute);font:500 15px Inter,sans-serif;padding:0 4px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:44px}
+.stn i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mute);background:var(--bg);margin-top:15px;transition:all .3s}
+.stn[aria-selected=true]{color:var(--ink)}
+.stn[aria-selected=true] i{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 22%,transparent)}
+.stn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start;border-top:1px solid var(--line);padding-top:28px;min-height:340px}
+.draw{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;min-height:300px}
+.draw svg{width:100%;height:auto;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.chip,.seg button,.btn{font:500 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true],.seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.chip:hover,.seg button:hover,.btn:hover{border-color:var(--mute)}
+.chip:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--deep);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:14px;margin-bottom:14px}
+.spec b{display:block;font:600 26px Fraunces,serif;white-space:nowrap}
+.spec span{font-size:13px;color:var(--mute)}
+/* factory */
+.fac{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:24px}
+#build{height:220px}
+.fans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.fans .fig{height:150px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.grid64{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;max-width:300px;margin:12px 0}
+.grid64 i{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--line)}
+.grid64 i.p{background:var(--gold);border-color:var(--gold)}
+.grid64 i.f{border-color:var(--ink)}
+.big{font:600 clamp(44px,6vw,64px)/1 Fraunces,serif;color:var(--gold);font-variant-numeric:tabular-nums}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.meter i{display:block;height:100%;background:var(--gold);transition:width .3s}
+/* training */
+.grpo{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:6px 14px;align-items:center;font-size:15px}
+.grpo .h{color:var(--mute);font-size:13px}
+.adv{position:relative;height:14px}
+.adv::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mute)}
+.adv i{position:absolute;top:0;height:100%;border-radius:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.copy{float:right;margin:-4px 0 8px 8px}
+footer{border-top:1px solid var(--line)}
+@media(max-width:860px){.fac,.panel,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:4px}.route::before{display:none}.fans{grid-template-columns:minmax(0,1fr)}.fans .fig{height:130px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.grpo{grid-template-columns:auto auto minmax(0,1fr)}.grpo .r{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stn i,.meter i{transition:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>Lux Lens 4B</b><a href="#episode">Episode</a><a href="#factory">Factory</a><a href="#training">Training</a><a href="#repo">Repo</a></div></nav>
+
+<header class="band"><div class="wrap">
+  <h1>Teaching a 4B language model to choose lenses that survive manufacturing</h1>
+  <p class="lede">Lux Lens 4B is a reinforcement-learning environment for camera lens design. A small model reads a camera brief and a set of starter lenses and picks one. Real ray tracing then refines that lens, simulates building it many times with random fabrication errors, and turns the measured manufacturing yield into a reward.</p>
+  <div class="fig" id="hero"><canvas id="heroC" aria-label="Animated ray trace: parallel light at 0, 20 and minus 14 degrees passes through a three-element Cooke triplet and comes to focus on the sensor"></canvas></div>
+  <div class="facts">
+    <div><b>Qwen3.5-4B</b><span>Policy model, trained with GRPO through Tinker</span></div>
+    <div><b>Optiland 0.6.3</b><span>Ray tracing, MTF and pupil throughput for every candidate</span></div>
+    <div><b>Monte Carlo builds</b><span>Radius, thickness, gap, decenter and tilt errors, then refocus</span></div>
+    <div><b>Reward 0.05 + 0.95 × yield</b><span>For designs that meet every nominal requirement</span></div>
+  </div>
+  <p class="small" style="margin-top:12px">The drawing is a live 2D trace in your browser of the Cooke triplet, one of the repo's starter lenses (SK16, F2, SK16; computed focal length 50.0 mm).</p>
+</div></header>
+
+<section class="band deep" id="episode"><div class="wrap">
+  <h2>One episode runs through six stations</h2>
+  <p class="mute">The model acts once: it names a starter. Everything after that is physics. Pick a station, or let the token travel.</p>
+  <div class="route" role="tablist" id="route"></div>
+  <div class="panel" id="panel" role="tabpanel"></div>
+</div></section>
+
+<section class="band" id="factory"><div class="wrap">
+  <h2>The factory decides the reward</h2>
+  <p class="mute">A design that looks perfect on paper can still fail once lenses are actually made. Each simulated build draws random errors from a tolerance profile, refocuses if the profile allows, and is measured again. The share of builds that still meet the brief is the yield.</p>
+  <div class="fac">
+    <div>
+      <div class="fig" id="build"><canvas id="buildC" aria-label="Current simulated build, fabrication errors drawn 150 times larger"></canvas></div>
+      <div class="fans" id="fans"></div>
+      <p class="small" style="margin-top:10px">Above: the current build with its errors drawn 150× larger. Below: ray fans, the image error of each ray across the pupil, at three field angles. Dashed lines are the nominal lens; solid lines are this build.</p>
+    </div>
+    <div>
+      <label class="small" for="prof">Tolerance profile (values from <code>v2/optics.py</code>)</label>
+      <div class="seg" id="prof" role="group"></div>
+      <table id="ptab"></table>
+      <div class="grid64" id="g64" aria-label="64 simulated builds; gold passed, outlined failed"></div>
+      <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="big" id="yield">–</span><span class="mute" id="ycount">yield</span></div>
+      <div class="meter"><i id="ymeter" style="width:0"></i></div>
+      <p style="margin-bottom:4px">Reward <b id="rew">–</b> <span class="small" id="rnote"></span></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" id="run">Run 64 builds</button></div>
+      <p class="small" style="margin-top:14px">Illustrative pass rule: every field's RMS spot stays within 1.25× nominal + 2 µm. This stands in for the repo's MTF thresholds, which Optiland measures in 3D.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band deep" id="training"><div class="wrap two">
+  <div>
+    <h2>Rewards become a learning signal</h2>
+    <p>For each brief, the model samples a group of answers. Every answer is graded by the cached optical outcomes, and its advantage is its reward minus the group mean. Better-than-average starters are reinforced and worse ones are discouraged. Only the completion tokens carry the update.</p>
+    <p>The answer is a single digit inside fixed JSON, so V3.1 adds a small digit-masked syntax loss (weight 0.10) that keeps the format stable without teaching which digit to pick.</p>
+    <p class="mute">The research protocol compares matched GRPO arms over a 512-slot curriculum with 128 historical rows. It confirms results on an independent 24-lineage panel, with paired lineage-level statistics. Portable LoRA adapters are exported with SHA-256 receipts.</p>
+  </div>
+  <div class="draw">
+    <p class="small" style="margin-top:0">One illustrative group of eight samples for a single brief</p>
+    <div class="grpo" id="grpo"></div>
+  </div>
+</div></section>
+
+<section class="band" id="repo"><div class="wrap">
+  <h2>Where each piece lives in the repo</h2>
+  <div class="two">
+    <div class="scroll"><table class="stack"><thead><tr><th>Module</th><th>Role</th></tr></thead><tbody id="mods"></tbody></table></div>
+    <div>
+      <h3>Run it locally</h3>
+      <button class="btn copy" id="cp">Copy</button>
+      <pre id="cmds">uv sync --extra test
+uv run pytest
+uv run lux-cooke-smoke          # independent Cooke ray-trace check
+uv run python -m lux_frontier.v2 --help
+sh research/v31/run.sh smoke    # offline V3.1 verification</pre>
+      <h3 style="margin-top:28px">How the environment evolved</h3>
+      <p><b>V1</b> asked the model for two distinct starters. <b>V2</b> narrowed the action to one starter, refined individually, with exhaustive cached grading and browser replay. <b>V3.1</b> builds a curriculum from verified physical mechanisms (focus, clearance, spacer, shape and alignment), where nominal quality and manufacturing yield disagree. Those are the cases where a model has to reason about robustness.</p>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap small">Lux Lens 4B · lux-frontier 0.1.0 · Diagrams on this page are computed live with a simplified 2D tracer; the training environment uses Optiland 0.6.3.</div></footer>
+
+<script>
+{
+const GOLD='#d9b25f',INK='#f5f2ea',BG='#0b1a33',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---------- optics: 2D meridional Snell's-law tracer ---------- */
+const GLASS={SK16:[1.6048,.005387],F2:[1.59417,.008927]};
+const nAt=(g,l)=>g?GLASS[g][0]+GLASS[g][1]/(l*l):1;
+const BASE=[{R:22.01359,t:3.25896,g:'SK16',a:9.6},{R:-435.76044,t:6.00755,g:null,a:9.6},{R:-22.21328,t:.99997,g:'F2',a:5.4},{R:20.29192,t:4.75041,g:null,a:5.4},{R:79.6836,t:2.95208,g:'SK16',a:8.6},{R:-18.39533,t:42.20778,g:null,a:8.6}];
+function build(err){const S=[];let z=0;
+  for(let e=0;e<3;e++){const f=BASE[2*e],b=BASE[2*e+1],dec=err?err.dec[e]:0,th=err?err.tilt[e]:0;
+    const R1=f.R*(1+(err?err.dr[2*e]:0)),R2=b.R*(1+(err?err.dr[2*e+1]:0)),tc=f.t+(err?err.dt[2*e]:0);
+    S.push({zv:z,yv:dec,th,c:1/R1,a:f.a,g:f.g});S.push({zv:z+tc*Math.cos(th),yv:dec+tc*Math.sin(th),th,c:1/R2,a:b.a,g:b.g});
+    z+=tc+b.t+(err&&e<2?err.dt[2*e+1]:0);}
+  return {S,img:z};}
+function trace(sys,ray,lam,zEnd){let {y,z,dy,dz}=ray,n1=1;const pts=[[z,y]];
+  for(const s of sys.S){const co=Math.cos(s.th),si=Math.sin(s.th);
+    let ly=(y-s.yv)*co-(z-s.zv)*si,lz=(y-s.yv)*si+(z-s.zv)*co,ldy=dy*co-dz*si,ldz=dy*si+dz*co;
+    const c=s.c,b=2*c*(ly*ldy+lz*ldz)-2*ldz,k=c*(ly*ly+lz*lz)-2*lz,disc=b*b-4*c*k;if(disc<0)return null;
+    const t=2*k/(-b+Math.sqrt(disc));ly+=t*ldy;lz+=t*ldz;if(Math.abs(ly)>s.a)return null;
+    let ny=c*ly,nz=c*lz-1;const nl=Math.hypot(ny,nz);ny/=nl;nz/=nl;let ci=ny*ldy+nz*ldz;if(ci<0){ny=-ny;nz=-nz;ci=-ci}
+    const n2=nAt(s.g,lam),mu=n1/n2,ct2=1-mu*mu*(1-ci*ci);if(ct2<0)return null;const g=Math.sqrt(ct2)-mu*ci;
+    ldy=mu*ldy+g*ny;ldz=mu*ldz+g*nz;n1=n2;y=s.yv+ly*co+lz*si;z=s.zv-ly*si+lz*co;dy=ldy*co+ldz*si;dz=-ldy*si+ldz*co;pts.push([z,y]);}
+  const t=(zEnd-z)/dz;y+=t*dy;z=zEnd;pts.push([z,y]);return {pts,y,dy,dz};}
+const STOP=2,EPD=10,Z0=-12;
+function bundle(sys,deg,lam,n,zEnd){const u=deg*Math.PI/180,dy=Math.sin(u),dz=Math.cos(u);
+  const sub={S:sys.S.slice(0,STOP+1)};
+  const at=h=>{const p=trace(sub,{y:h,z:Z0,dy,dz},lam,sys.S[STOP].zv);return p?p.pts[STOP+1][1]-sys.S[STOP].yv:NaN};
+  let h0=(Z0-4)*Math.tan(u),h1=h0+1;
+  for(let i=0;i<12;i++){const f0=at(h0),f1=at(h1);if(!isFinite(f0)||!isFinite(f1)||f1===f0)break;const h2=h1-f1*(h1-h0)/(f1-f0);h0=h1;h1=h2;if(Math.abs(f1)<1e-7)break}
+  const out=[];for(let i=0;i<n;i++){const p=-EPD/2+EPD*i/(n-1),r=trace(sys,{y:h1+p/dz,z:Z0,dy,dz},lam,zEnd);if(r){r.p=p/(EPD/2);out.push(r)}}return out;}
+const spotAt=(rays,z)=>rays.map(r=>{const [zl,yl]=r.pts[r.pts.length-1];return {y:yl+(z-zl)*r.dy/r.dz,p:r.p}});
+const rms=s=>{if(s.length<3)return Infinity;const m=s.reduce((a,r)=>a+r.y,0)/s.length;return Math.sqrt(s.reduce((a,r)=>a+(r.y-m)**2,0)/s.length)};
+function bestFocus(sys,lo,hi){const r=bundle(sys,0,.55,21,sys.img);let best=sys.img,bv=Infinity;for(let z=lo;z<=hi;z+=.005){const v=rms(spotAt(r,z));if(v<bv){bv=v;best=z}}return best}
+const NOM=build(null),ZF=bestFocus(NOM,NOM.img-1,NOM.img+1),FIELDS=[0,14,20];
+const NOMSPOT=FIELDS.map(d=>rms(spotAt(bundle(NOM,d,.55,15,ZF),ZF))),LIMIT=NOMSPOT.map(v=>v*1.25+.002);
+/* ---------- drawing helpers ---------- */
+function ctxOf(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return [x,r.width,r.height]}
+function elementPath(S,e,X,Y){const out=[];
+  for(const [s,dir] of [[S[2*e],1],[S[2*e+1],-1]]){const co=Math.cos(s.th),si=Math.sin(s.th),a=s.a;
+    for(let i=0;i<=24;i++){const ly=dir*(-a+2*a*i/24),q=s.c*s.c*ly*ly,lz=s.c*ly*ly/(1+Math.sqrt(Math.max(0,1-q)));out.push([X(s.zv-ly*si+lz*co),Y(s.yv+ly*co+lz*si)])}}
+  return out;}
+function label(x,t,px,py,col,align){x.font='500 13px Inter,sans-serif';x.textAlign=align||'center';x.lineWidth=4;x.strokeStyle=BG;x.strokeText(t,px,py);x.fillStyle=col||INK;x.fillText(t,px,py)}
+/* ---------- hero ---------- */
+const heroC=document.getElementById('heroC');let hero=null;
+function heroSetup(){const [x,W,H]=ctxOf(heroC);const zmin=-14,zmax=ZF+3,ys=23,m=18;
+  const s=Math.min((W-2*m)/(zmax-zmin),(H-40)/(2*ys)),ox=(W-(zmax-zmin)*s)/2,X=z=>ox+(z-zmin)*s,Y=y=>H/2-14-y*s+12;
+  const bundles=[[0,''],[20,'20°'],[-14,'−14°']].map(([d,l])=>({d,l,rays:bundle(NOM,d,.55,9,ZF).map(r=>{const p=r.pts.map(([z,y])=>[X(z),Y(y)]);let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return {p,L}})}));
+  hero={x,W,H,X,Y,s,bundles};}
+function heroDraw(t){if(!hero)return;const {x,W,H,X,Y,s,bundles}=hero;x.clearRect(0,0,W,H);
+  x.strokeStyle='rgba(245,242,234,.14)';x.setLineDash([3,5]);x.beginPath();x.moveTo(X(-14),Y(0));x.lineTo(X(ZF+3),Y(0));x.stroke();x.setLineDash([]);
+  for(let e=0;e<3;e++){const p=elementPath(NOM.S,e,X,Y);x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();
+    const g=x.createLinearGradient(0,Y(10),0,Y(-10));g.addColorStop(0,'rgba(245,242,234,.16)');g.addColorStop(1,'rgba(245,242,234,.05)');x.fillStyle=g;x.fill();x.strokeStyle='rgba(245,242,234,.85)';x.lineWidth=1.2;x.stroke()}
+  x.strokeStyle='rgba(245,242,234,.7)';x.lineWidth=2;x.beginPath();x.moveTo(X(ZF),Y(21));x.lineTo(X(ZF),Y(-21));x.stroke();
+  for(const b of bundles)for(const r of b.rays){x.beginPath();r.p.forEach(([a,c],i)=>i?x.lineTo(a,c):x.moveTo(a,c));
+    x.strokeStyle='rgba(245,242,234,.28)';x.lineWidth=1;x.stroke();
+    if(!reduce){x.setLineDash([18,r.L]);x.lineDashOffset=-((t/9+b.d*3)%(r.L+18));x.strokeStyle=INK;x.lineWidth=2;x.stroke();x.setLineDash([])}}
+  for(const b of bundles){const e=b.rays[4].p.at(-1);const glow=reduce?1:.75+.25*Math.sin(t/400+b.d);
+    x.fillStyle=`rgba(217,178,95,${.25*glow})`;x.beginPath();x.arc(e[0],e[1],9,0,7);x.fill();x.fillStyle=GOLD;x.beginPath();x.arc(e[0],e[1],3.5,0,7);x.fill();
+    if(b.l)label(x,b.l,X(-13.5),b.rays[0].p[0][1]+(b.d>0?-8:18),INK,'left')}
+  const top=Y(10.6);label(x,'SK16',X(1.6),top,INK);label(x,'F2 · stop',X(9.8),Y(6.6),INK);label(x,'SK16',X(16.5),Y(9.8),INK);
+  label(x,'sensor',X(ZF),Y(-21)+18,GOLD);if(s>5)label(x,'focal length 50.0 mm · f/5',X(-14),H-6,'rgba(245,242,234,.7)','left');}
+let raf;function loop(t){heroDraw(t);if(!reduce)raf=requestAnimationFrame(loop)}
+const heroRO=new ResizeObserver(()=>{heroSetup();heroDraw(performance.now())});heroRO.observe(heroC);
+if(!reduce)raf=requestAnimationFrame(loop);
+/* ---------- briefs (lux_frontier/optical_batch.py, development-eight-v1) ---------- */
+const BRIEFS=[
+ ['Label inspection','Bright, stopped-down label inspection over a narrow field',8,.25,60.9,.55,[[0,'sagittal',30,.60],[10,'sagittal',30,.45],[10,'tangential',30,.35]],'Narrow 10° half-field and f/8 favor depth of field; 30 lp/mm label contrast has a generous packaging allowance.'],
+ ['Conveyor vision','General conveyor machine vision with moderate field coverage',5.6,.18,60.65,.55,[[0,'sagittal',30,.65],[16,'sagittal',30,.35],[16,'tangential',40,.20]],'A 16° half-field covers the belt; f/5.6 balances light and aberrations.'],
+ ['Warehouse low light','Low-light warehouse navigation with moderate wide coverage',4.5,.18,60.7,.55,[[0,'sagittal',20,.55],[18,'sagittal',20,.30],[18,'tangential',30,.18]],'f/4.5 prioritizes throughput; lower 20/30 lp/mm contrast favors navigation over fine inspection.'],
+ ['Daylight wide survey','Stopped-down daylight scene survey with wider coverage',8,.25,60.8,.55,[[0,'sagittal',30,.65],[22,'sagittal',30,.25],[22,'tangential',30,.20]],'A 22° half-field is the broadest case; f/8 trades illumination for coverage.'],
+ ['Compact inspection','Compact housing for moderate-field industrial inspection',6.3,.20,60.15,.55,[[0,'sagittal',40,.55],[14,'sagittal',40,.30],[14,'tangential',40,.22]],'The 60.15 mm housing cap is an explicit packaging challenge.'],
+ ['Fine barcode','High-contrast fine barcode inspection over a narrow field',5,.15,60.65,.55,[[0,'sagittal',60,.60],[12,'sagittal',60,.35],[12,'tangential',60,.30]],'60 lp/mm and stronger contrast represent finer markings.'],
+ ['Robot wide detail','Robot scene imaging with central detail and broad peripheral coverage',5.6,.18,60.5,.55,[[0,'sagittal',30,.65],[12,'tangential',20,.40],[20,'sagittal',30,.35],[20,'tangential',60,.14]],'Combines navigation coverage with central object detail at f/5.6.'],
+ ['Red alignment','Red-illuminated alignment camera in an industrial cell',6.3,.20,60.6,.65,[[0,'sagittal',30,.65],[16,'sagittal',30,.40],[16,'tangential',40,.25]],'A monochromatic 0.65 µm red source is traced explicitly.']];
+let briefI=1;
+/* ---------- small svg lens drawings ---------- */
+function lensSVG(sys,{w=120,h=70,col=INK,fillA=.12,sensor=null,rays=false,extra=''}={}){
+  const zmax=ZF+3,s=Math.min((w-8)/(zmax+3),(h-6)/22),X=z=>4+(z+3)*s,Y=y=>h/2-y*s;
+  let out='';for(let e=0;e<3;e++){const p=elementPath(sys.S,e,X,Y);out+=`<path d="M${p.map(q=>q.map(v=>v.toFixed(1)).join(' ')).join('L')}Z" fill="${col}" fill-opacity="${fillA}" stroke="${col}" stroke-width="1"/>`}
+  if(rays)for(const r of bundle(sys,0,.55,5,sensor??ZF))out+=`<polyline points="${r.pts.map(([z,y])=>X(z).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}" fill="none" stroke="${INK}" stroke-opacity=".35"/>`;
+  if(sensor!=null)out+=`<line x1="${X(sensor)}" x2="${X(sensor)}" y1="${Y(10)}" y2="${Y(-10)}" stroke="${GOLD}" stroke-width="1.5"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${out}${extra}</svg>`;}
+function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
+function variant(i){const R=rng(101+i*7);return build({dr:[0,1,2,3,4,5].map(()=>(R()-.5)*.5),dt:[0,1,2,3,4,5].map(()=>(R()-.5)*2),dec:[0,0,0],tilt:[0,0,0]})}
+const VARS=Array.from({length:8},(_,i)=>variant(i));
+/* ---------- stations ---------- */
+const STATIONS=[
+ {n:'Brief',body:()=>{const b=BRIEFS[briefI];return `<div><h3>A camera brief sets the target</h3>
+   <p>Eight development briefs share a 50 mm focal-length family and a 0.90 yield target. Each one changes the f-number, the housing length, the wavelength and the contrast (MTF) the lens must hold across the field.</p>
+   <div class="chips">${BRIEFS.map((x,i)=>`<button class="chip" data-b="${i}" aria-pressed="${i===briefI}">${x[0]}</button>`).join('')}</div>
+   <p class="small">${b[7]}</p></div>
+   <div class="draw"><p style="margin-top:0"><b>${b[0]}</b> <span class="mute">· ${b[1]}</span></p>
+   <div class="spec"><div><b>50 ± 0.5</b><span>focal length, mm</span></div><div><b>f/${b[2]} ± ${b[3]}</b><span>f-number</span></div><div><b>≤ ${b[4]}</b><span>first surface to sensor, mm</span></div><div><b>${b[5]} µm</b><span>wavelength</span></div></div>
+   <table><thead><tr><th class="n">Field</th><th>Slice</th><th class="n">lp/mm</th><th class="n">Min MTF</th></tr></thead><tbody>${b[6].map(r=>`<tr><td class="n">${r[0]}°</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3].toFixed(2)}</td></tr>`).join('')}</tbody></table>
+   <p class="small" style="margin:12px 0 0">Minimum simulated yield 0.90 · minimum pupil throughput 0.65 · object at infinity</p></div>`}},
+ {n:'Candidates',body:()=>`<div><h3>Starter lenses, measured in advance</h3>
+   <p>Each candidate is an air-spaced spherical doublet or triplet traced with Optiland. The model sees one line per candidate: element count, focal length, f-number, track length, minimum glass and air clearance, every required MTF and the pupil throughput.</p>
+   <p>The physics view adds the full prescription (glasses, signed radii, spacings, apertures, stop) and three probe changes. These show how focal length and MTF shift when the sensor moves 50 µm, the front radius grows 0.1%, or the front element decenters 10 µm.</p></div>
+   <div class="draw"><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">${VARS.map((v,i)=>`<div style="text-align:center;font-size:13px" class="${i===3?'':'mute'}">${lensSVG(v,{col:i===3?GOLD:INK,fillA:i===3?.22:.1})}Candidate ${i+1}</div>`).join('')}</div>
+   <p class="small" style="margin:12px 0 0">Shapes illustrative. Development tasks offer up to eight starters; the gold one is chosen in the next station.</p></div>`},
+ {n:'Choice',body:()=>`<div><h3>The model's only action is one digit</h3>
+   <p>Qwen3.5-4B, with thinking disabled, must return a single JSON object. Every possible answer has the same token sequence except one digit, so the decision sits entirely in that token.</p>
+   <p class="mute">Baseline decoding: temperature 0, at most 128 tokens, one sample per brief. During GRPO the model samples a group of answers per brief.</p></div>
+   <div class="draw"><p class="small" style="margin-top:0">Prompt ending</p><pre>… Return only a JSON object with a single
+integer field named "starter_id".</pre><p class="small">Model output</p>
+   <div style="font:600 clamp(26px,4vw,38px) ui-monospace,Menlo,monospace;margin:6px 0 14px">{"starter_id":<span style="color:${GOLD};border-bottom:2px solid ${GOLD}">4</span>}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${[1,2,3,4,5,6,7,8].map(d=>`<span style="width:34px;height:34px;display:grid;place-items:center;border-radius:6px;border:1px solid ${d===4?GOLD:'var(--line)'};color:${d===4?GOLD:'var(--mute)'}">${d}</span>`).join('')}</div>
+   <p class="small" style="margin:12px 0 0">The eight digit tokens the answer can take</p></div>`},
+ {n:'Refinement',body:()=>`<div><h3>A bounded optimizer polishes the choice</h3>
+   <p>The chosen starter is refined on its own with a fixed budget of objective trials (25 by default, including the initial lens). Each update stays inside fixed bounds.</p>
+   <table><tbody><tr><td>Sensor position</td><td class="n">± 0.50 mm</td></tr><tr><td>Each radius</td><td class="n">± 4%</td></tr><tr><td>Center thicknesses and air gaps</td><td class="n">± 12%</td></tr><tr><td>Glass, clear apertures, stop</td><td class="n">fixed</td></tr></tbody></table>
+   <p class="small" style="margin-top:12px">Physically invalid updates are rejected, so a poor starter can't be rescued by drastic changes.</p></div>
+   <div class="draw">${(()=>{let s='';for(const k of [-1,1]){const v=build({dr:[1,-1,1,-1,1,-1].map(q=>q*k*.04),dt:[1,1,1,1,1,1].map((q,i)=>k*.12*BASE[i].t),dec:[0,0,0],tilt:[0,0,0]});s+=lensSVG(v,{w:340,h:150,col:INK,fillA:0,sensor:ZF+k*.5}).replace('<svg','<svg style="position:absolute;inset:0;opacity:.35"')}
+     return `<div style="position:relative">${s}${lensSVG(NOM,{w:340,h:150,col:GOLD,fillA:.18,sensor:ZF,rays:true})}</div>`})()}
+   <p class="small" style="margin:12px 0 0">Gold: the starter. Faint outlines: the edges of its refinement box (radii ±4%, spacings ±12%, sensor ±0.5 mm).</p></div>`},
+ {n:'Factory',body:()=>`<div><h3>Every refined lens is built again and again</h3>
+   <p>Manufacturing streams draw independent errors per surface, element, gap and axis. Radius and decenter use zero-mean normal distributions truncated at 3σ; thickness, gap and tilt are uniform. Both faces of an element move together about the front vertex.</p>
+   <p>Profiles with an adjustable sensor refocus each build within a fixed travel. Fidelity tiers require at least 8 builds (screen), 32 (investigation) or 100 (definitive).</p>
+   <p><a href="#factory">Run the simulator below</a></p></div>
+   <div class="draw">${(()=>{const R=rng(7);let s='';for(let i=0;i<7;i++){const e=build({dr:[0,1,2,3,4,5].map(()=>(R()-.5)*.12),dt:[0,1,2,3,4,5].map(()=>(R()-.5)*.6),dec:[0,1,2].map(()=>(R()-.5)*1.2),tilt:[0,1,2].map(()=>(R()-.5)*.08)});s+=lensSVG(e,{w:340,h:150,col:INK,fillA:.03}).replace('<svg','<svg style="position:absolute;inset:0;opacity:.5"')}
+     return `<div style="position:relative">${s}${lensSVG(NOM,{w:340,h:150,col:GOLD,fillA:0})}</div>`})()}
+   <p class="small" style="margin:12px 0 0">Seven builds overlaid with errors exaggerated. Gold: the design as drawn.</p></div>`},
+ {n:'Reward',body:()=>`<div><h3>Yield becomes the reward</h3>
+   <p>If the refined lens meets every nominal requirement, the reward is <code>0.05 + 0.95 × yield</code>. A valid design with zero yield still earns 0.05.</p>
+   <p>If it fails nominally, it earns at most 0.04, scaled by how near it came (<code>near_miss × 0.04</code>), so an invalid design always ranks below any valid one. The episode passes when yield reaches the brief's target.</p>
+   <p class="mute">Grading is cached and dependency-free, and the same code is copied verbatim into Harbor exports.</p></div>
+   <div class="draw">${[['Nominal fail, near miss 0.6',.024],['Nominal pass, yield 0.00',.05],['Nominal pass, yield 0.64',.05+.95*.64],['Nominal pass, yield 0.98',.05+.95*.98]].map(([l,r])=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:15px"><span>${l}</span><b style="font-variant-numeric:tabular-nums">${r.toFixed(3)}</b></div><div class="meter"><i style="width:${r*100}%"></i></div>`).join('')}
+   <p class="small" style="margin:4px 0 0">Example rewards on a 0–1 scale</p></div>`}];
+let stI=0,auto=!reduce,timer;
+const route=document.getElementById('route'),panel=document.getElementById('panel');
+route.innerHTML=STATIONS.map((s,i)=>`<button class="stn" role="tab" id="st${i}" aria-selected="${i===0}"><i></i>${s.n}</button>`).join('');
+function show(i){stI=i;[...route.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));panel.innerHTML=STATIONS[i].body()}
+route.addEventListener('click',e=>{const b=e.target.closest('.stn');if(!b)return;auto=false;clearInterval(timer);show([...route.children].indexOf(b))});
+route.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;auto=false;clearInterval(timer);const i=(stI+(e.key==='ArrowRight'?1:5))%6;show(i);route.children[i].focus()});
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;auto=false;clearInterval(timer);briefI=+b.dataset.b;show(0)});
+panel.addEventListener('pointerenter',()=>{auto=false;clearInterval(timer)});
+show(0);if(auto)timer=setInterval(()=>auto&&show((stI+1)%6),6000);
+/* ---------- factory ---------- */
+const PROFILES={'precision-fixed':{radius:.00018,thick:.003,gap:.003,dec:.002,tilt:.009,travel:0,inc:.01},
+ 'standard-adjusted':{radius:.0007,thick:.01,gap:.008,dec:.007,tilt:.028,travel:.12,inc:.015},
+ 'standard-fixed':{radius:.0007,thick:.01,gap:.008,dec:.007,tilt:.028,travel:0,inc:.015}};
+let prof='standard-fixed',seed=17,running=false;
+function gauss(R,s){for(;;){const u=R()||1e-9,v=R(),x=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);if(Math.abs(x)<=3)return x*s}}
+const uni=(R,b)=>(2*R()-1)*b;
+function sample(P,R){return {dr:[0,1,2,3,4,5].map(()=>gauss(R,P.radius)),dt:[0,1,2,3,4,5].map(i=>uni(R,i%2?P.gap:P.thick)),dec:[0,1,2].map(()=>gauss(R,P.dec)),tilt:[0,1,2].map(()=>uni(R,P.tilt)*Math.PI/180)}}
+function evalBuild(err,P){const sys=build(err);let z=ZF;
+  if(P.travel>0){const ax=bundle(sys,0,.55,15,sys.img);let bv=Infinity;for(let s=-P.travel;s<=P.travel+1e-9;s+=P.inc){const v=rms(spotAt(ax,ZF+s));if(v<bv){bv=v;z=ZF+s}}}
+  const fans=FIELDS.map(d=>{const b=bundle(sys,d,.55,15,z);return spotAt(b,z)});
+  const spots=fans.map(f=>f.length<12?Infinity:rms(f));return {sys,z,fans,spots,pass:spots.every((v,i)=>v<=LIMIT[i])}}
+const NOMFANS=FIELDS.map(d=>spotAt(bundle(NOM,d,.55,15,ZF),ZF));
+const profEl=document.getElementById('prof'),ptab=document.getElementById('ptab'),g64=document.getElementById('g64'),fansEl=document.getElementById('fans');
+fansEl.innerHTML=FIELDS.map((d,i)=>`<div><div class="fig"><canvas id="fan${i}" aria-label="Ray fan at ${d} degrees"></canvas></div><p class="small" style="margin:4px 0 0" id="fl${i}">${d}° field</p></div>`).join('');
+g64.innerHTML='<i></i>'.repeat(64);
+function renderProf(){profEl.innerHTML=Object.keys(PROFILES).map(k=>`<button aria-pressed="${k===prof}" data-p="${k}">${k}</button>`).join('');
+  const P=PROFILES[prof];ptab.innerHTML=`<tbody>${[['Radius σ',(P.radius*100).toFixed(3)+'%'],['Thickness / gap',`±${P.thick*1000} / ±${P.gap*1000} µm`],['Decenter σ',P.dec*1000+' µm'],['Tilt',`±${P.tilt}°`],['Refocus travel',P.travel?`±${P.travel} mm`:'none (sensor fixed)']].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}</tbody>`}
+profEl.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||running)return;prof=b.dataset.p;renderProf();runBuilds()});
+const buildC=document.getElementById('buildC');let lastBuild={sys:NOM,z:ZF,fans:NOMFANS,spots:NOMSPOT,pass:true};
+function drawBuild(b,errX){const [x,W,H]=ctxOf(buildC);const s=Math.min((W-20)/(ZF+18),(H-20)/26),ox=(W-(ZF+18)*s)/2,X=z=>ox+(z+14)*s,Y=y=>H/2-y*s;
+  x.clearRect(0,0,W,H);const sys=errX||NOM;
+  for(let e=0;e<3;e++){const p=elementPath(NOM.S,e,X,Y);x.beginPath();p.forEach(([a,c],i)=>i?x.lineTo(a,c):x.moveTo(a,c));x.closePath();x.setLineDash([3,4]);x.strokeStyle='rgba(245,242,234,.35)';x.stroke();x.setLineDash([])}
+  for(let e=0;e<3;e++){const p=elementPath(sys.S,e,X,Y);x.beginPath();p.forEach(([a,c],i)=>i?x.lineTo(a,c):x.moveTo(a,c));x.closePath();x.fillStyle='rgba(245,242,234,.1)';x.fill();x.strokeStyle=b.pass?GOLD:INK;x.lineWidth=1.3;x.stroke()}
+  for(const r of bundle(sys,0,.55,7,b.z)){x.beginPath();r.pts.forEach(([z,y],i)=>i?x.lineTo(X(z),Y(y)):x.moveTo(X(z),Y(y)));x.strokeStyle='rgba(245,242,234,.3)';x.lineWidth=1;x.stroke()}
+  x.strokeStyle=GOLD;x.lineWidth=2;x.beginPath();x.moveTo(X(b.z),Y(11));x.lineTo(X(b.z),Y(-11));x.stroke();
+  label(x,b.pass?'passes':'fails',X(b.z)-8,Y(11)+4,b.pass?GOLD:INK,'right');
+  FIELDS.forEach((d,i)=>{const cv=document.getElementById('fan'+i);const [c,w,h]=ctxOf(cv);c.clearRect(0,0,w,h);const sc=(h/2-14)/.06;
+    const mid=f=>{const m=f.find(q=>Math.abs(q.p)<1e-6);return m?m.y:f.reduce((a,q)=>a+q.y,0)/f.length};
+    c.strokeStyle='rgba(245,242,234,.18)';c.beginPath();c.moveTo(8,h/2);c.lineTo(w-8,h/2);c.moveTo(w/2,8);c.lineTo(w/2,h-8);c.stroke();
+    for(const [f,dash,col] of [[NOMFANS[i],[3,4],'rgba(245,242,234,.5)'],[b.fans[i],[],b.spots[i]<=LIMIT[i]?GOLD:INK]]){if(!f.length)continue;const m=mid(f);c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=dash.length?1:1.8;c.beginPath();
+      f.forEach((q,j)=>{const px=w/2+q.p*(w/2-12),py=h/2-Math.max(-1,Math.min(1,(q.y-m)/.06))*(h/2-14);j?c.lineTo(px,py):c.moveTo(px,py)});c.stroke();c.setLineDash([])}
+    document.getElementById('fl'+i).textContent=`${d}° · RMS ${isFinite(b.spots[i])?(b.spots[i]*1000).toFixed(1):'–'} µm (limit ${(LIMIT[i]*1000).toFixed(1)})`;})}
+const buildRO=new ResizeObserver(()=>drawBuild(lastBuild,lastBuild.big));buildRO.observe(buildC);
+function scaleErr(e,k){return {dr:e.dr.map(v=>v*k),dt:e.dt.map(v=>v*k),dec:e.dec.map(v=>v*k),tilt:e.tilt.map(v=>v*k)}}
+function runBuilds(){if(running)return;running=true;const P=PROFILES[prof],R=rng(seed++*7919);let i=0,pass=0;const cells=[...g64.children];cells.forEach(c=>c.className='');
+  document.getElementById('run').disabled=true;
+  const step=()=>{const n=reduce?64:2;for(let k=0;k<n&&i<64;k++,i++){const err=sample(P,R),b=evalBuild(err,P);if(b.pass)pass++;cells[i].className=b.pass?'p':'f';b.big=build(scaleErr(err,150));lastBuild=b}
+    drawBuild(lastBuild,lastBuild.big);const y=pass/i;
+    document.getElementById('yield').textContent=y.toFixed(2);document.getElementById('ycount').textContent=`yield · ${pass} of ${i} builds pass`;
+    document.getElementById('ymeter').style.width=y*100+'%';document.getElementById('rew').textContent=(.05+.95*y).toFixed(3);
+    document.getElementById('rnote').textContent=y>=.9?'meets the 0.90 yield target':'below the 0.90 yield target';
+    if(i<64)setTimeout(step,45);else{running=false;document.getElementById('run').disabled=false}};step()}
+document.getElementById('run').addEventListener('click',runBuilds);
+renderProf();runBuilds();
+/* ---------- GRPO group ---------- */
+const SAMPLES=[[4,.98],[4,.98],[2,.64],[7,null],[4,.98],[1,0],[2,.64],[5,null]];
+const NEAR={7:.6,5:.25};const rw=SAMPLES.map(([d,y])=>y==null?NEAR[d]*.04:.05+.95*y),mean=rw.reduce((a,b)=>a+b)/rw.length,amax=Math.max(...rw.map(r=>Math.abs(r-mean)));
+document.getElementById('grpo').innerHTML=`<span class="h">Answer</span><span class="h r">Yield</span><span class="h">Reward</span><span class="h">Advantage (reward − group mean ${mean.toFixed(3)})</span>`+
+ SAMPLES.map(([d,y],i)=>{const a=rw[i]-mean,wd=Math.abs(a)/amax*50;return `<code style="white-space:nowrap">{"starter_id":${d}}</code><span class="r mute">${y==null?'nominal fail':y.toFixed(2)}</span><b style="font-variant-numeric:tabular-nums">${rw[i].toFixed(3)}</b><div class="adv"><i style="${a>=0?`left:50%;background:${GOLD}`:`right:50%;border:1px solid ${INK}`};width:${wd}%"></i></div>`}).join('');
+/* ---------- repo map ---------- */
+const MODS=[['lux_frontier/contracts.py','Pydantic contracts: brief, candidate, nominal metrics, submission, grader result'],
+ ['lux_frontier/prompting.py, v2/benchmark.py','What the model sees: brief, tolerance profile and candidate lines'],
+ ['lux_frontier/optical_engine.py, v2/optics.py','Optiland lens builds, error injection, MTF, pupil throughput, clearance checks'],
+ ['lux_frontier/v2/manufacturing.py','Independent paired build streams and yield uncertainty'],
+ ['lux_frontier/v2/grading.py','Cached, dependency-free grading and the reward rule'],
+ ['lux_frontier/v2/rl.py, tinker_backend.py','Bounded Tinker GRPO runs with group-centered, completion-only advantages'],
+ ['lux_frontier/v2/browser_replay.py','Compact replay assets from frozen tasks and ray-trace records'],
+ ['research/v31/','Mechanism-targeted curriculum, frozen rosters, paired statistics, remote execution gate']];
+document.getElementById('mods').innerHTML=MODS.map(([a,b])=>`<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join('');
+document.getElementById('cp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('cmds').textContent);e.target.textContent='Copied'}catch{e.target.textContent='Select and copy'}setTimeout(()=>e.target.textContent='Copy',1600)});
+}
+</script>
+</body>
+</html>
