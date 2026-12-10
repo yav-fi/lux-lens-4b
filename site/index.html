@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lux Lens 4B</title>
-<meta name="description" content="Lux Lens 4B: reinforcement learning for manufacturing-aware optical starter selection. Capabilities pilot technical report, revised Dec 8 2026.">
+<meta name="description" content="Lux Lens 4B: reinforcement learning for manufacturing-aware optical starter selection. Research technical report, revised Dec 10 2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@
 
 <!-- ================= Opening ================= -->
 <header class="masthead">
-  <div class="kicker">Capabilities Pilot Technical Report · Revised Dec 8 2026</div>
+  <div class="kicker">Research Technical Report · Revised Dec 10 2026</div>
   <h1>Lux Lens 4B</h1>
   <p class="lede">A reinforcement-learning environment for one optical-engineering decision: which starting lens design to give a classical optimizer for a camera brief. Qwen3.5-4B reads the brief, a manufacturing tolerance profile and eight candidate starters, and returns one starter ID. Refinement and Monte Carlo build simulation then grade the choice on nominal specification and <em>simulated</em> manufacturing yield.</p>
 </header>
@@ -229,14 +229,12 @@
 </figure>
 
 <h3>Harbor packaging</h3>
-<p>The <a href="https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/lux_frontier/v2/artifacts.py">V2 exporter</a> writes <code>instruction.md</code>, <code>task.toml</code>, a Python 3.12 slim Dockerfile, a copied <code>tests/grading.py</code>, hidden cached outcomes, <code>tests/test.sh</code> and an oracle <code>solution/solve.sh</code>. Earlier local verifier examples produced 0.940625 for a correct Beecher–Miles choice and zero for a malformed reply. The generic exporter grades the historical continuous-yield contract; V3.1 training uses the distinct nominal-plus-certified-tier reward described below. A release task bundle must clearly specify phase, prompt representation, hidden labels and reward semantics, and be checked against the final V3.1 task definitions. No completed 20+ environment release ZIP or full Docker/Harbor verification is established by the reviewed commit. Do not treat the exporter itself as proof of the required deliverable.</p>
+<p>The release Harbor bundle contains 680 environments. It includes 512 frozen training presentations, 24 calibration briefs, 24 legacy development briefs, 24 historical clearance diagnostics and 96 independent confirmation briefs. The verifier runs separately from the agent. Training supports cached nominal-only, certified-tier and historical continuous-yield scoring. Confirmation scores raw simulated yield, with zero for invalid or nominally infeasible choices.</p>
 
 <h3>Throughput and interactive visualization</h3>
 <p>The original V2.3 sweep generated 80 briefs in 899 wall-seconds on seven workers; historical 128- and 256-sample median measurement times were 0.311 and 0.508 CPU-seconds. V3.1 required targeted qualification and additional compute, so those earlier timings are not a universal cost estimate.</p>
-<p>Ava’s <a href="https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/site/index.html">interactive site</a> adds a live 2D meridional Snell-law ray trace of a Cooke triplet, a six-station episode walkthrough, tolerance controls and 64 illustrative browser builds, ray fans, and a reward/advantage visualization. It is an educational companion, not a reproduction of the research simulator. Its eight V1 development briefs use a 0.90 illustrative target; its browser factory uses an RMS spot-size proxy (1.25× nominal + 2 µm) rather than the real Optiland MTF and full feasibility checks. Its eight-sample GRPO example and continuous-yield reward illustrate older concepts; V3.1 uses 64 sampled digits, importance correction, certified tier bonuses and masked syntax loss. Browser-generated yields must never be presented as experimental measurements.</p>
-<p class="small">Note on this page: the report paragraph above describes the site at the reviewed snapshot <code>095ddcc</code>. This rebuilt page keeps the browser ray trace and illustrative factory (Figures 1 and 4) and replaces the older eight-sample GRPO example with an illustration of the actual V3.1 objective (Figure 10).</p>
+<p>The browser offers a live meridional ray trace, an illustrative tolerance simulation and a walkthrough of the V3.1 reward and gradient. Its RMS spot-size proxy and demonstration values are separate from the archived Optiland results.</p>
 
-<!-- ================= h. Results ================= -->
 <h2 id="results"><span class="sec">h</span>Final checkpoint performance, RL setup and statistics</h2>
 
 <h3>Registered independent confirmation (V3.1)</h3>
@@ -396,23 +394,24 @@
   </div>
   <div style="max-width:620px">
     <div class="slider"><label for="gs-beta">Policy sharpness (toward ID 6)</label><input type="range" id="gs-beta" min="0" max="3" step="0.1" value="1.4"><output></output></div>
-    <div class="slider"><label for="gs-gap">Certified tier gap</label><input type="range" id="gs-gap" min="0.25" max="0.6" step="0.01" value="0.35"><output></output></div>
+    <div class="slider"><label for="gs-gap">Certified tier gap</label><input type="range" id="gs-gap" min="0.15" max="0.6" step="0.01" value="0.35"><output></output></div>
     <div class="slider"><label for="gs-near">Near-miss score (infeasible)</label><input type="range" id="gs-near" min="0" max="0.5" step="0.01" value="0.3"><output></output></div>
   </div>
   <p class="chart-title" style="margin-top:10px">Candidate roles (illustrative; change any to alter the reward distribution)</p>
+  <p class="small"><label><input id="grpo-certified" type="checkbox" checked> Verified two-tier cut</label>. A certified cut needs at least one feasible candidate on each tier.</p>
   <div class="cand-ctl" id="grpo-cands"></div>
   <div class="grpo-steps fig-body" style="margin-top:14px">
-    <div class="grpo-step"><div><h5>Candidate probabilities</h5><p>After the forced prefix <code>{"starter_id": </code>, the policy is the distribution π<sub>old</sub> over the eight legal digit tokens, normalized at T = 2.</p></div><div id="g1"></div></div>
+    <div class="grpo-step"><div><h5>Candidate probabilities</h5><p>After the forced prefix <code>{"starter_id": </code>, the policy is the distribution π<sub>old</sub> over the eight legal digit tokens. Training uses T = 2. The sharpness slider changes the illustrative inputs to the softmax.</p></div><div id="g1"></div></div>
     <div class="grpo-step"><div><h5>Exploration mixture</h5><p>Actions are drawn from μ = 0.6 π<sub>old</sub> + 0.4 U₈, so every starter keeps at least 5% sampling probability even when the policy is confident.</p></div><div id="g2"></div></div>
     <div class="grpo-step"><div><h5>A group of 64 sampled actions</h5><p>One prompt group draws 64 digits from μ. Each update has eight such groups.</p></div><div id="g3"></div></div>
     <div class="grpo-step"><div><h5>Nominal reward + certified tier bonus</h5><p>Cached outcomes give r<sub>nom</sub> (1 if feasible, near-miss ≤ 0.5 otherwise). In the manufacturing-aware arm only, feasible actions on independently verified tiers gain or lose a bonus, centred on the feasible high-tier fraction.</p></div><div id="g4"></div></div>
     <div class="grpo-step"><div><h5>Leave-one-out advantages</h5><p>A<sub>i</sub> = r<sub>i</sub> − mean of the other 63 rewards, with no standard-deviation scaling. Try the nominal-only arm: feasible starters tie, so manufacturing robustness carries no signal.</p></div><div id="g5"></div></div>
     <div class="grpo-step"><div><h5>Importance correction</h5><p>Because actions come from μ, not π, each term is weighted by π<sub>θ</sub>(a)/μ(a); one snapshot is taken per update.</p></div><div id="g6"></div></div>
-    <div class="grpo-step"><div><h5>Policy update</h5><p>Minimizing ℒ (including 0.025 · KL(U₈ ‖ π<sub>θ</sub>)) moves probability toward actions with positive advantage. One illustrative gradient step is shown.</p></div><div id="g7"></div></div>
+    <div class="grpo-step"><div><h5>Policy update</h5><p>The sampled gradient differentiates π<sub>θ</sub>(a)/μ(a) with μ held fixed. The penalty 0.025 · KL(U₈ ‖ π<sub>θ</sub>) pushes toward uniformity. The chart takes one step in temperature-scaled logits. Training updates LoRA weights with Adam.</p></div><div id="g7"></div></div>
   </div>
   <h4>Auxiliary digit-masked syntax loss</h4>
   <p>Two rows per update are teacher-forced with an independently uniform digit. Loss is applied only to the JSON formatting tokens; the prompt and the digit position are masked. It therefore teaches the output format, not which starter to choose. Weight ≤ 0.1, with the output-logit gradient norm bounded at ≤ 25% of the GRPO gradient norm (a parameter-space bound was not established).</p>
-  <div class="tok" aria-label="Token positions for the syntax loss"><span class="m">prompt …</span><span class="l">{"</span><span class="l">starter</span><span class="l">_id</span><span class="l">":</span><span class="l"> </span><span class="m">k</span><span class="l">}</span></div>
+  <div class="tok" aria-label="Token positions for the syntax loss"><span class="m">prompt …</span><span class="l">{"</span><span class="l">starter</span><span class="l">_id</span><span class="l">":</span><span class="l"> </span><span class="m">k</span><span class="l">}</span><span class="l">termination</span></div>
   <p class="small"><span style="display:inline-block;width:12px;height:12px;background:var(--gold-wash);border:1px solid var(--ink);vertical-align:-1px"></span> loss applied (format tokens) &nbsp; <span style="display:inline-block;width:12px;height:12px;background:repeating-linear-gradient(135deg,var(--paper-2) 0 4px,var(--line-2) 4px 6px);border:1px solid var(--line);vertical-align:-1px"></span> masked (prompt and digit). Token boundaries are schematic.</p>
   <figcaption><b>Figure 10. The V3.1 sampled GRPO objective, step by step.</b> Steps 1–7 follow one prompt group through the actual objective in the RL-setup table: policy probabilities, the 60/40 exploration mixture, 64 sampled digits, cached nominal rewards plus certified tier bonuses, leave-one-out advantages, importance ratios and the resulting change in policy. Sliders and role menus change the illustrative reward distribution so you can see how advantages respond. All values are illustrative; no training trajectory or curve is shown because none is reported beyond the window summaries below.</figcaption>
 </figure>
@@ -618,7 +617,7 @@
 <figure class="wide">
   <div class="fig-body" id="arch"></div>
   <div class="legend" style="margin-top:8px"><span style="color:var(--ink-2)"><i></i>data dependency</span><span style="color:var(--gold)"><i></i>selected checkpoint</span><span style="color:var(--pos)"><i class="dash"></i>independent confirmation (evaluation only)</span></div>
-  <figcaption><b>Figure 13. Actual V3.1 workflow</b> (Figure 1 in the technical report). The optical generation/refinement and scoring builds run before remote model training; the remote RL loop samples digits and uses cached rewards. Calibration selects the common checkpoint. Independent confirmation uses the selected frozen samplers, never choosing the checkpoint: its only arrow leads to evaluation. The browser walkthrough is illustrative and separate from the experiment. The generic Harbor verifier implements the historical grading contract; task packaging needs an explicit V3.1 reward mapping where appropriate. Permanent public links for the adapter exports and archive are still outstanding (§o).</figcaption>
+  <figcaption><b>Figure 13. Actual V3.1 workflow</b> (Figure 1 in the technical report). The optical generation/refinement and scoring builds run before remote model training; the remote RL loop samples digits and uses cached rewards. Calibration selects the common checkpoint. Independent confirmation uses the selected frozen samplers, never choosing the checkpoint: its only arrow leads to evaluation. The browser walkthrough is illustrative and separate from the experiment. Adapter export completed before independent evaluation. Evaluation used the selected hosted samplers. Release packaging is described in the appendix.</figcaption>
 </figure>
 <details>
   <summary>Original diagram source (Mermaid, from the report)</summary>
@@ -630,9 +629,12 @@
     N["Nominal-only RL&lt;br/&gt;64 updates · rank-16 LoRA&lt;br/&gt;64 digit draws/group + syntax loss"]
     M["Manufacturing-aware RL&lt;br/&gt;Identical schedule and optimizer&lt;br/&gt;+ verified yield-tier bonus"]
     S["Matched checkpoint selection&lt;br/&gt;Evaluate 32 / 48 / 64 on calibration + clearance&lt;br/&gt;Freeze common update 32"]
-    E["Three-arm independent evaluation&lt;br/&gt;Untouched Qwen + both selected adapters&lt;br/&gt;Unrestricted yield · forced-prefix diagnostic&lt;br/&gt;Paired lineage sign-flips · stratified bootstrap"]
+    E["Three-arm independent evaluation&lt;br/&gt;Untouched Qwen + both selected hosted samplers&lt;br/&gt;Unrestricted yield · forced-prefix diagnostic&lt;br/&gt;Paired lineage sign-flips · stratified bootstrap"]
     A["Archive and report&lt;br/&gt;Portable adapters + hashes · receipts · frozen data&lt;br/&gt;Scientific readout · Harbor packaging / public release"]
-    P --&gt; T &amp; C &amp; I
+    P --&gt; T
+    X["Portable export before confirmation&lt;br/&gt;Native hosted sampler IDs retained"]
+    S --&gt; X
+    X --&gt; A
     T --&gt; N &amp; M
     N --&gt; S
     M --&gt; S
@@ -645,30 +647,11 @@
 
 <!-- ================= o. Appendix ================= -->
 <h2 id="appendix"><span class="sec">o</span>Appendix</h2>
-<h3>Code and final artifact status</h3>
-<p>Repository: <a href="https://github.com/yav-fi/lux-lens-4b">github.com/yav-fi/lux-lens-4b</a>. Reviewed snapshot: <a href="https://github.com/yav-fi/lux-lens-4b/commit/095ddcc24be178b92467c4a8ddcc86fdebfef36f"><code>095ddcc</code></a>, including the scientific archive commit <a href="https://github.com/yav-fi/lux-lens-4b/commit/aec4a8705ae399e3b2038ab11a7ba847cc304798"><code>aec4a87</code></a> and new website. The original report’s snapshot <code>3b8640f</code> predates the results and website. The repository has an MIT license; root README still contains only the project name at the reviewed snapshot. All final deliverables should carry the appropriate licensing and permanent links.</p>
-<div class="table-wrap wide-t"><table>
-  <thead><tr><th>Artifact</th><th>Status / required next action</th></tr></thead>
-  <tbody>
-    <tr><td>Selected model</td><td>Both update-32 native and portable adapters archived locally. Publish permanent artifact links with checksums and pinned base revision.</td></tr>
-    <tr><td>Reproduction archive</td><td><code>outputs/v31/release/v31-update32-reproduction.tar</code> and <code>.sha256</code> described in repository. Reportedly verified from a clean extraction; public permalink not established.</td></tr>
-    <tr><td>Training / evaluation tasks ZIP</td><td>Export all required tasks with frozen prompt/scoring semantics and verify the bundle. No completed public ZIP established by reviewed repository.</td></tr>
-    <tr><td>Reproduction instructions</td><td><code>research/v31/REPRODUCTION.md</code>, protocol and source; add root README and permanent links. Full task-generation reproduction also needs additional local proposal/replay traces outside the closed-study archive.</td></tr>
-    <tr><td>Sample task evidence</td><td>Historical Cooke reference and failure example above; verify actual frozen roster membership and provide raw task and genuine logged success/failure traces.</td></tr>
-    <tr><td>Separate logbook PDF</td><td>Required separately. Appendix below is only a reconstructed research chronology, not the complete signed-off team logbook.</td></tr>
-    <tr><td>Original reserved final evaluation</td><td>Blocked pending authentic original seal and manifest. V3.1 independent confirmation is already complete.</td></tr>
-  </tbody>
-</table></div>
-<p>The closed archive preserves raw/portable adapters, frozen data, selected checkpoint identities, training journals, evaluation receipts, tokenizer and source. To reproduce the offline scientific readout using the actual archive in an empty workspace:</p>
-<pre><code>shasum -a 256 -c v31-update32-reproduction.tar.sha256
-tar -xf v31-update32-reproduction.tar
-uv sync --frozen --extra training
-env PYTHONPATH=. HF_HUB_OFFLINE=1 \
-  HF_HUB_CACHE=.cache/huggingface/hub \
-  MPLCONFIGDIR=.cache/matplotlib \
-  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
-  .venv/bin/python -B -m research.v31.release.readout</code></pre>
-<p>See <a href="https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/research/v31/REPRODUCTION.md">REPRODUCTION.md</a> for the distinct requirements of exact closed-study rescoring, full physics reconstruction and hosted re-training. The original freeze and export/report recovery amendments must be retained. This command verifies archived evidence; it does not launch paid training. Permanent download URLs and the actual task ZIP must be supplied before final release.</p>
+<h3>Release artifacts</h3>
+<p>The <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/README.md">repository README</a> describes the pinned environment and offline commands. The <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/release/PUBLISH.md">release inventory</a> lists checksums and proposed hosting for the two update-32 adapters, the closed-study archive, the optical-generation companion, and the Harbor ZIP.</p>
+<p>The Harbor bundle provides 512 training profiles and 168 evaluation or diagnostic profiles. Only the 96 confirmation briefs form the independent evaluation panel. The <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/release/evidence/README.md">recorded training trajectories</a> document a successful choice and a nominal failure from the same sampled group. Both include the frozen prompt and raw evidence.</p>
+<p>Lux-owned adapters, original code, task environments, documentation and website use MIT. Upstream Qwen components retain Apache 2.0. See the <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/THIRD_PARTY.md">third-party notices</a>.</p>
+<p>The original reserved final evaluation remains separate. Its historical seal and manifest were unavailable for the closed study.</p>
 
 <h3>Reconstructed research chronology</h3>
 <p>This chronology retains the original draft’s historical entries and adds later milestones from project records and GitHub. It is not a substitute for a daily team logbook. Confirm individual contributions and days without activity with both team members.</p>
@@ -677,7 +660,6 @@ env PYTHONPATH=. HF_HUB_OFFLINE=1 \
   <tbody>
     <tr><td>Nov 9</td><td>Public repository created with MIT license.</td></tr>
     <tr><td>Nov 16</td><td>Team met to agree on responsibilities; typed JSON contract, fixture, validation, and Optiland Cooke smoke trace.</td></tr>
-    <tr><td>Nov 18</td><td>Collaborator reported computer logic-board failure, limiting work availability.</td></tr>
     <tr><td>Nov 23–24</td><td>V1 training loop and optical benchmark; untouched baseline 2/8; no optimizer step on collapsed V1 attempt.</td></tr>
     <tr><td>Nov 25–26</td><td>V2 single-starter contract; V2.1 curriculum; V2.2 exploration and optimizer smoke; V2.3/2.4 matched pilot and development evaluation.</td></tr>
     <tr><td>Nov 29–30</td><td>V2.5 matched run; V2.6 143-brief roster and gradient diagnostics.</td></tr>
@@ -691,7 +673,7 @@ env PYTHONPATH=. HF_HUB_OFFLINE=1 \
 <p><strong>Source and revision note.</strong> This version reconciles the supplied technical-report draft to the cited repository snapshot, preserving the original section sequence, historical examples, related-work survey and market assumptions. Final V3.1 numbers are from the committed scientific readout; local archive and spending claims are identified as recorded/reported rather than independently billed or rerun. No new training, simulation, or inference was conducted for this revision.</p>
 
 <footer class="foot">
-  <p>Lux Lens 4B · Capabilities Pilot Technical Report, revised Dec 8 2026 · <a href="https://github.com/yav-fi/lux-lens-4b">github.com/yav-fi/lux-lens-4b</a> · MIT license.</p>
+  <p>Lux Lens 4B · Research Technical Report, revised Dec 10 2026 · <a href="https://github.com/yav-fi/lux-lens-4b">github.com/yav-fi/lux-lens-4b</a> · MIT license.</p>
   <p>All experimental numbers on this page are transcribed from <code>TECHNICAL_REPORT.md</code>. Figures 1 and 4 run a simplified browser ray tracer, and Figure 10 uses invented teaching values; none of these is an experimental measurement. The research environment uses Optiland 0.6.3. This page runs entirely in the browser, with no API key, hosted inference or backend.</p>
 </footer>
 

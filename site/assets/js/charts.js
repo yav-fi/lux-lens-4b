@@ -6,7 +6,7 @@
   const pct = v => v.toFixed(2) + '%';
   const sgn = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d == null ? 2 : d);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const hatch = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f7f4ed"/><line x1="0" y1="0" x2="0" y2="6" stroke="#8c857a" stroke-width="2"/></pattern></defs>`;
+  const hatch = id => `<defs><pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f7f4ed"/><line x1="0" y1="0" x2="0" y2="6" stroke="#8c857a" stroke-width="2"/></pattern></defs>`;
   const svgOpen = (W, H, aria) => `<svg viewBox="0 0 ${W} ${H}" width="${W}" class="chart" role="img" aria-label="${esc(aria || '')}">`;
 
   // Greedy word wrap by approximate character budget (13px sans ≈ 6.5px per char).
@@ -28,12 +28,13 @@
     const lw = Math.min(o.labelW, W * 0.38), x0 = lw + 10, x1 = W - 62;
     const rh = rows.map(r => Math.max(o.bh + o.gap, wrap(r.k, lw).length * 15 + 8));
     const pad = { t: 8, b: 34 }, H = pad.t + rh.reduce((a, b) => a + b, 0) + pad.b, sx = v => x0 + (x1 - x0) * v / o.max;
-    let s = svgOpen(W, H, o.aria) + hatch, y = pad.t;
+    const hatchId = 'hatch-' + o.aria.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    let s = svgOpen(W, H, o.aria) + hatch(hatchId), y = pad.t;
     o.ticks.forEach(t => (s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${pad.t - 4}" y2="${H - pad.b + 4}" class="gridline"/><text x="${sx(t)}" y="${H - pad.b + 18}" text-anchor="middle" class="tick">${t}</text>`));
     rows.forEach((r, i) => {
       const yb = y + (rh[i] - o.bh) / 2;
       s += label(x0 - 10, yb + o.bh / 2, r.k, lw, r.bold ? 'font-weight="600"' : '');
-      s += `<rect x="${x0}" y="${yb}" width="${Math.max(0, sx(r.v) - x0)}" height="${o.bh}" fill="${r.pattern ? 'url(#hatch)' : r.c}" ${r.pattern ? `stroke="${C.base}"` : ''} data-tip="${esc(r.tip || r.k + ': ' + o.fmt(r.v))}"/>`;
+      s += `<rect x="${x0}" y="${yb}" width="${Math.max(0, sx(r.v) - x0)}" height="${o.bh}" fill="${r.pattern ? `url(#${hatchId})` : r.c}" ${r.pattern ? `stroke="${C.base}"` : ''} data-tip="${esc(r.tip || r.k + ': ' + o.fmt(r.v))}"/>`;
       s += `<text x="${sx(r.v) + 6}" y="${yb + o.bh / 2 + 4.5}" class="val">${o.fmt(r.v)}</text>`;
       y += rh[i];
     });
@@ -163,14 +164,14 @@
   ];
   CHARTS['ch-curr'] = [960, W => {
     const x0 = Math.min(160, W * 0.3), x1 = W - 14, sx = v => x0 + (x1 - x0) * v / 512, bh = 34, H = 22 + CURR.length * 56 + 34;
-    let s = svgOpen(W, H, 'Composition of the 512-presentation V3.1 curriculum per arm') + hatch;
+    let s = svgOpen(W, H, 'Composition of the 512-presentation V3.1 curriculum per arm') + hatch('hatch-curriculum');
     [0, 128, 256, 384, 512].forEach(t => (s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="14" y2="${H - 34}" class="gridline"/><text x="${sx(t)}" y="${H - 18}" text-anchor="middle" class="tick">${t}</text>`));
     CURR.forEach((b, i) => {
       const y = 22 + i * 56; let acc = 0;
       s += label(x0 - 10, y + bh / 2, b.k, x0 - 12, 'font-weight="600"');
       b.segs.forEach(([k, v, c]) => {
         const xa = sx(acc), xb = sx(acc + v);
-        s += `<rect x="${xa + 1}" y="${y}" width="${xb - xa - 2}" height="${bh}" fill="${c || 'url(#hatch)'}" ${c ? '' : `stroke="${C.line}"`} data-tip="${esc(k)}: ${v} presentations"/>`;
+        s += `<rect x="${xa + 1}" y="${y}" width="${xb - xa - 2}" height="${bh}" fill="${c || 'url(#hatch-curriculum)'}" ${c ? '' : `stroke="${C.line}"`} data-tip="${esc(k)}: ${v} presentations"/>`;
         s += `<text x="${(xa + xb) / 2}" y="${y + bh / 2 + 5}" text-anchor="middle" class="val" style="fill:${c ? '#fbf9f4' : '#1d1b18'};stroke:${c || '#f7f4ed'}">${v}</text>`;
         acc += v;
       });

@@ -1,0 +1,38 @@
+Select exactly one independent lens starter for the camera brief.
+Each candidate is refined individually. Prefer a finished design that meets the optical, physical and manufacturing requirements.
+EFL 34.45 ± 1.102 mm; working f/# 7.181 ± 1.149; first vertex to sensor ≤ 41.97 mm.
+Each listed field/wavelength must transmit at least 0.885 of sampled pupil rays; manufacturing yield target 0.625. Object at infinity.
+MTF targets in table order (field Y deg, wavelength µm, slice, lp/mm, minimum):
+0 0.55 sagittal 30 0.374
+3 0.55 tangential 30 0.204
+3 0.55 sagittal 30 0.242
+3 0.65 tangential 20 0.176
+Refinement uses 25 objective trials, including the initial lens. Bounds from each starter: sensor ±0.50 mm, each radius ±4%, each center thickness and air gap ±12%. Glass, clear apertures and stop are fixed; physically invalid updates are rejected.
+Provisional manufacturing profile specified. Independent per surface/element/gap and axis. Radius fractions and decenter use zero-mean normal distributions truncated at 3 sigma. Center thickness, gap and tilt use zero-centered uniform distributions. Both faces move rigidly about the front vertex. The sensor is housing-fixed with only the stated axial travel and increment. Focus minimizes the on-axis 0.55 µm geometric RMS spot on a finite pupil sample.
+Radius σ 0.00019 fractional; thickness ±0.004 mm; gap ±0.004 mm; decenter σ 0.031 mm per axis; tilt ±0.1° per axis; sensor ±0 mm in 0.01 mm increments.
+Initial data per candidate: number of elements; EFL mm, f/#, track mm; minimum glass and air clearance mm; MTFs and pupil throughput in target order (throughput listed once per field/wavelength).
+Candidate 6 | 2 | 35.064 7.5071 39.074 | 1.1629 0.21108 | 0.72907 0.65303 0.74541 0.79942 | 1 1 1
+Object to sensor: glasses N-SF2/schott N-FK5/schott; signed radii mm -107.19 173.12 22.793 -28.978; alternating center thickness/air gap mm 2.0875 0.21108 2.3017; clear semidiameters mm 5.3591 5.3591; stop on surface 2 diameter 4.6572 mm.
+Probe changes (EFL mm then MTF): sensor_plus_50um 0 0.030956 -0.087607 -0.041368 0.015764; front_radius_plus_0p1pct -0.0068902 0.0079689 -0.011531 -0.0032045 0.0040104; front_decenter_x_plus_10um -1.8008e-05 -3.6717e-05 -2.8347e-05 -6.9071e-05 -1.0171e-05
+Candidate 4 | 2 | 35.525 7.5076 39.753 | 2.0909 0.24944 | 0.69791 0.69372 0.74972 0.77044 | 0.88525 0.88525 0.88525
+Object to sensor: glasses N-SF2/schott N-FK5/schott; signed radii mm -117.13 153.54 24.81 -26.885; alternating center thickness/air gap mm 2.204 0.24944 2.2841; clear semidiameters mm 5.3591 2.2305; stop on surface 2 diameter 4.7168 mm.
+Probe changes (EFL mm then MTF): sensor_plus_50um 0 0.058827 -0.059849 -0.0086559 0.029057; front_radius_plus_0p1pct -0.0064418 0.010926 -0.0066357 0.0015018 0.0053379; front_decenter_x_plus_10um -1.8323e-05 -0.00048194 0.00074346 -0.00014395 0.00046731
+Candidate 7 | 2 | 34.646 7.2768 38.743 | 0.9943 0.22724 | 0.71969 0.64407 0.73738 0.79307 | 1 1 1
+Object to sensor: glasses N-SF2/schott N-FK5/schott; signed radii mm -113.06 167.91 22.521 -29.225; alternating center thickness/air gap mm 2.2913 0.22724 2.1368; clear semidiameters mm 5.3591 5.3591; stop on surface 2 diameter 4.7469 mm.
+Probe changes (EFL mm then MTF): sensor_plus_50um 0 0.033079 -0.087726 -0.042135 0.017882; front_radius_plus_0p1pct -0.0063581 0.0078833 -0.010695 -0.0029177 0.0041117; front_decenter_x_plus_10um -1.7792e-05 -4.1114e-05 -2.8051e-05 -7.2189e-05 -1.0904e-05
+Candidate 3 | 2 | 34.578 7.2167 38.671 | 2.0155 0.21521 | 0.70265 0.69313 0.75639 0.78757 | 0.91803 0.90164 0.90164
+Object to sensor: glasses N-SF2/schott N-FK5/schott; signed radii mm -115.07 155.45 21.943 -29.723; alternating center thickness/air gap mm 2.2692 0.21521 2.2235; clear semidiameters mm 5.3591 2.2891; stop on surface 2 diameter 4.7744 mm.
+Probe changes (EFL mm then MTF): sensor_plus_50um 0 0.056152 -0.076799 -0.019467 0.027468; front_radius_plus_0p1pct -0.006225 0.010547 -0.0085419 0.00031398 0.0051606; front_decenter_x_plus_10um -1.7996e-05 -6.4423e-05 0.00082578 0.00032523 0.00059945
+Candidate 8 | 2 | 34.318 7.3314 38.501 | 1.0252 0.21222 | 0.72709 0.65093 0.74422 0.79895 | 1 1 1
+Object to sensor: glasses N-SF2/schott N-FK5/schott; signed radii mm -109.59 172.06 22.142 -29.245; alternating center thickness/air gap mm 2.3537 0.21222 2.1788; clear semidiameters mm 5.3591 5.3591; stop on surface 2 diameter 4.6699 mm.
+Probe changes (EFL mm then MTF): sensor_plus_50um 0 0.031418 -0.090185 -0.043021 0.01703; front_radius_plus_0p1pct -0.0064227 0.0077252 -0.011115 -0.0030783 0.0040345; front_decenter_x_plus_10um -1.7905e-05 -3.9213e-05 -2.869e-05 -7.1155e-05 -1.0402e-05
+Candidate 5 | 2 | 34.432 9.9573 38.73 | 1.9169 0.23223 | 0.59508 0.75599 0.70179 0.71661 | 1 1 1
+Object to sensor: glasses N-SF2/schott N-FK5/schott; signed radii mm -115.8 156.15 24.886 -25.606; alternating center thickness/air gap mm 2.3999 0.23223 2.1118; clear semidiameters mm 5.3591 2.2159; stop on surface 2 diameter 3.4656 mm.
+Probe changes (EFL mm then MTF): sensor_plus_50um 0 0.084171 0.0048993 0.048991 0.046325; front_radius_plus_0p1pct -0.006094 0.012286 0.002298 0.0080172 0.0067889; front_decenter_x_plus_10um -1.8681e-05 4.1266e-05 -8.2973e-06 1.4137e-05 4.6241e-06
+Candidate 2 | 2 | 35.944 7.5087 40.374 | 2.1271 0.22637 | 0.67059 0.64346 0.70333 0.72295 | 0.91803 0.90164 0.90164
+Object to sensor: glasses N-SF2/schott N-FK5/schott; signed radii mm -113.99 163.37 29.398 -23.531; alternating center thickness/air gap mm 2.264 0.22637 2.328; clear semidiameters mm 5.3591 2.2891; stop on surface 2 diameter 4.7713 mm.
+Probe changes (EFL mm then MTF): sensor_plus_50um 0 0.061835 -0.03694 -0.0018623 0.031839; front_radius_plus_0p1pct -0.0067428 0.011874 -0.0039874 0.0023795 0.0058954; front_decenter_x_plus_10um -1.949e-05 -0.00022497 0.00062361 0.00021447 0.00058786
+Candidate 1 | 2 | 34.45 7.1814 39.039 | 1.4242 0.25131 | 0.65798 0.60152 0.65874 0.69483 | 1 1 1
+Object to sensor: glasses N-SF2/schott N-FK5/schott; signed radii mm -115.6 159.54 29.591 -22.089; alternating center thickness/air gap mm 2.2039 0.25131 2.5735; clear semidiameters mm 5.3591 5.3591; stop on surface 2 diameter 4.7759 mm.
+Probe changes (EFL mm then MTF): sensor_plus_50um 0 0.044653 -0.027564 -0.013959 0.032689; front_radius_plus_0p1pct -0.0060591 0.0089445 -0.0024767 0.00063434 0.0056549; front_decenter_x_plus_10um -2.0134e-05 -6.4055e-05 -2.237e-05 -8.2699e-05 -1.5968e-05
+Return only a JSON object with a single integer field named "starter_id". Start with { and end after }. Use no Markdown or explanation.
