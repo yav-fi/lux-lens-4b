@@ -53,6 +53,8 @@ For local task-production replay, verify and unpack the generation companion int
 
 ## Load an adapter
 
+[Manufacturing-aware adapter](https://huggingface.co/yavin/lux-lens-4b-manufacturing-aware-v3.1/tree/71f2b8b1bdff0d7910e1eb35f1f52fc54d18e2b4) · [Nominal-only adapter](https://huggingface.co/yavin/lux-lens-4b-nominal-only-v3.1/tree/a47c9dc402d0a9d105926a5b3341ccb61fb3934e)
+
 Install `torch==2.12.0`, `transformers==5.12.1` and `peft==0.18.1` in a model environment. Download the selected adapter or use the archived `outputs/v31/permanent/{yield,nominal}-032/portable` directory. Pass the path and a frozen optical user prompt to the included loader.
 
 ```sh

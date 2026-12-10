@@ -444,6 +444,8 @@ flowchart TD
 
 ### Release artifacts
 
+[Manufacturing-aware adapter](https://huggingface.co/yavin/lux-lens-4b-manufacturing-aware-v3.1/tree/71f2b8b1bdff0d7910e1eb35f1f52fc54d18e2b4) · [Nominal-only adapter](https://huggingface.co/yavin/lux-lens-4b-nominal-only-v3.1/tree/a47c9dc402d0a9d105926a5b3341ccb61fb3934e)
+
 [V3.1 release and checksums](https://github.com/yav-fi/lux-lens-4b/releases/tag/v3.1-update32) · [Harbor ZIP](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-harbor.zip) · [reproduction tar](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-update32-public-reproduction.tar) · [generation companion](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-generation-evidence.tar.gz)
 
 The [release inventory and publication instructions](release/PUBLISH.md) list the two update-32 adapters, closed-study archive, optical-generation companion and Harbor bundle. The Harbor package has 512 training profiles, 24 calibration briefs, 24 legacy development briefs, 24 historical clearance diagnostics and 96 independent confirmation briefs. Its agent and verifier run in separate environments. The [recorded training trajectories](release/evidence/README.md) pair one feasible choice and one nominal failure from the same group.

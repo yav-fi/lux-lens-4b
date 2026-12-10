@@ -5,7 +5,7 @@ The corrections live on `prep`. Merge it into `main` through a pull request, the
 ## Destinations and assets
 
 - GitHub Release `yav-fi/lux-lens-4b` at `v3.1-update32` for the Harbor ZIP, publication reproduction tar, generation companion, public manifest and SHA-256 sidecars. The archives fit the 2 GiB per-file limit. [GitHub release limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
-- Hugging Face repositories `yavin/lux-lens-4b-manufacturing-aware-v3.1` and `yavin/lux-lens-4b-nominal-only-v3.1` for the staged MIT adapters. [Hugging Face storage limits](https://huggingface.co/docs/hub/main/en/storage-limits)
+- Published MIT adapters at the verified revisions. [Manufacturing-aware adapter](https://huggingface.co/yavin/lux-lens-4b-manufacturing-aware-v3.1/tree/71f2b8b1bdff0d7910e1eb35f1f52fc54d18e2b4) · [Nominal-only adapter](https://huggingface.co/yavin/lux-lens-4b-nominal-only-v3.1/tree/a47c9dc402d0a9d105926a5b3341ccb61fb3934e)
 - Optional Static Space `yavin/lux-lens-4b-publication` for the interactive report. [Static Space configuration](https://huggingface.co/docs/hub/en/spaces-sdks-static)
 
 The Harbor ZIP has 680 environments. Its 512 training, 24 calibration, 24 legacy development, 24 clearance diagnostic and 96 independent confirmation profiles span 388, 24, 12, 24 and 90 physical pools, respectively. The confirmation cohort measures the registered independent endpoint.
