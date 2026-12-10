@@ -30,6 +30,8 @@ Optical generation, bounded refinement and paired tolerance draws produce frozen
 
 [Technical report](TECHNICAL_REPORT.md) · [Interactive publication source](site/index.html) · [Harbor environment documentation](release/harbor/README.md) · [Model artifacts and loading](release/models/README.md) · [Archive and release inventory](release/PUBLISH.md) · [Recorded trajectories](release/evidence/README.md)
 
+[V3.1 release and checksums](https://github.com/yav-fi/lux-lens-4b/releases/tag/v3.1-update32) · [Harbor ZIP](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-harbor.zip) · [reproduction tar](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-update32-public-reproduction.tar) · [generation companion](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-generation-evidence.tar.gz)
+
 ## Offline verification
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/) with the archived `uv.lock`. Optiland 0.6.3 and NumPy run locally. The training extra installs Torch, Transformers, the Qwen renderer and Tinker client for readout compatibility. Dependency installation may need the package index or a populated cache. Integrity checks and readout run without API credentials.
