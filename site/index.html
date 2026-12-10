@@ -4,374 +4,709 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lux Lens 4B</title>
+<meta name="description" content="Lux Lens 4B: reinforcement learning for manufacturing-aware optical starter selection. Capabilities pilot technical report, revised Dec 8 2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-/* VOICE  calm technical explainer, an optical designer's notebook rather than a pitch
-   IDEA   a lens-design plate: white ink on navy, gold only where light comes to focus or a choice is made
-   PICTURE a live Snell's-law ray trace through the Cooke triplet, light pulses travelling to gold focal points
-   COLOUR navy ground #0b1a33, white ink, gold #d9b25f as the single accent (fixed in both themes, by request)
-   TYPE   Fraunces for titles, Inter for text and figures
-   LAYOUT title across the top, full-width trace beneath; stations as a route; factory as plots + build grid; stacks under 600px */
-:root{color-scheme:dark;--bg:#0b1a33;--deep:#08142a;--ink:#f5f2ea;--gold:#d9b25f;--mute:color-mix(in srgb,var(--ink) 66%,var(--bg));--line:color-mix(in srgb,var(--ink) 16%,var(--bg));--panel:color-mix(in srgb,var(--ink) 4%,var(--bg))}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0}
-h1{font-size:clamp(34px,5.2vw,56px);max-width:17em}
-h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:12px}
-h3{font-size:22px;margin-bottom:8px}
-p{margin:0 0 12px;max-width:68ch}
-a{color:var(--gold)}
-code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
-code{overflow-wrap:anywhere;color:var(--gold)}
-pre{overflow-x:auto;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0;white-space:pre;color:var(--ink)}
-.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-.deep{background:var(--deep)}
-.mute{color:var(--mute)}
-.small{font-size:14px;color:var(--mute)}
-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding:12px max(5vw,16px)}
-nav b{font-family:Fraunces,serif;font-size:19px;margin-right:auto}
-nav a{color:var(--ink);text-decoration:none;font-size:15px;padding:6px 0}
-nav a:hover{color:var(--gold)}
-.lede{font-size:18px;color:var(--mute);margin-top:16px}
-.fig{position:relative}
-.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#hero{height:clamp(260px,40vw,470px);margin-top:24px}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:24px}
-.facts div{background:var(--bg);padding:14px 18px}
-.facts b{display:block;font-size:17px}
-.facts span{font-size:14px;color:var(--mute)}
-/* route */
-.route{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0 8px}
-.route::before{content:"";position:absolute;left:8%;right:8%;top:23px;height:1px;background:var(--line)}
-.stn{position:relative;background:none;border:0;color:var(--mute);font:500 15px Inter,sans-serif;padding:0 4px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:44px}
-.stn i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mute);background:var(--bg);margin-top:15px;transition:all .3s}
-.stn[aria-selected=true]{color:var(--ink)}
-.stn[aria-selected=true] i{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 22%,transparent)}
-.stn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
-.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start;border-top:1px solid var(--line);padding-top:28px;min-height:340px}
-.draw{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;min-height:300px}
-.draw svg{width:100%;height:auto;display:block}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
-.chip,.seg button,.btn{font:500 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer}
-.chip[aria-pressed=true],.seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-.chip:hover,.seg button:hover,.btn:hover{border-color:var(--mute)}
-.chip:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--deep);font-weight:600}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-weight:500;color:var(--mute)}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:14px;margin-bottom:14px}
-.spec b{display:block;font:600 26px Fraunces,serif;white-space:nowrap}
-.spec span{font-size:13px;color:var(--mute)}
-/* factory */
-.fac{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;margin-top:24px}
-#build{height:220px}
-.fans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
-.fans .fig{height:150px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
-.grid64{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;max-width:300px;margin:12px 0}
-.grid64 i{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--line)}
-.grid64 i.p{background:var(--gold);border-color:var(--gold)}
-.grid64 i.f{border-color:var(--ink)}
-.big{font:600 clamp(44px,6vw,64px)/1 Fraunces,serif;color:var(--gold);font-variant-numeric:tabular-nums}
-.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
-.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 14px}
-.meter i{display:block;height:100%;background:var(--gold);transition:width .3s}
-/* training */
-.grpo{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:6px 14px;align-items:center;font-size:15px}
-.grpo .h{color:var(--mute);font-size:13px}
-.adv{position:relative;height:14px}
-.adv::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mute)}
-.adv i{position:absolute;top:0;height:100%;border-radius:2px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
-.copy{float:right;margin:-4px 0 8px 8px}
-footer{border-top:1px solid var(--line)}
-@media(max-width:860px){.fac,.panel,.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:4px}.route::before{display:none}.fans{grid-template-columns:minmax(0,1fr)}.fans .fig{height:130px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.grpo{grid-template-columns:auto auto minmax(0,1fr)}.grpo .r{display:none}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stn i,.meter i{transition:none}}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/lux.css">
 </head>
 <body>
-<nav><div class="wrap"><b>Lux Lens 4B</b><a href="#episode">Episode</a><a href="#factory">Factory</a><a href="#training">Training</a><a href="#repo">Repo</a></div></nav>
+<a class="skip" href="#content">Skip to article</a>
+<div class="page">
 
-<header class="band"><div class="wrap">
-  <h1>Teaching a 4B language model to choose lenses that survive manufacturing</h1>
-  <p class="lede">Lux Lens 4B is a reinforcement-learning environment for camera lens design. A small model reads a camera brief and a set of starter lenses and picks one. Real ray tracing then refines that lens, simulates building it many times with random fabrication errors, and turns the measured manufacturing yield into a reward.</p>
-  <div class="fig" id="hero"><canvas id="heroC" aria-label="Animated ray trace: parallel light at 0, 20 and minus 14 degrees passes through a three-element Cooke triplet and comes to focus on the sensor"></canvas></div>
-  <div class="facts">
-    <div><b>Qwen3.5-4B</b><span>Policy model, trained with GRPO through Tinker</span></div>
-    <div><b>Optiland 0.6.3</b><span>Ray tracing, MTF and pupil throughput for every candidate</span></div>
-    <div><b>Monte Carlo builds</b><span>Radius, thickness, gap, decenter and tilt errors, then refocus</span></div>
-    <div><b>Reward 0.05 + 0.95 × yield</b><span>For designs that meet every nominal requirement</span></div>
+<nav class="toc" id="toc" aria-label="Table of contents">
+  <div class="toc-head"><a class="toc-title" href="#top">Lux Lens 4B</a><button class="toc-toggle" type="button" aria-controls="toc-list" aria-expanded="true">Hide</button></div>
+  <ol id="toc-list"></ol>
+</nav>
+
+<main id="content">
+<article class="prose" id="top">
+
+<!-- ================= Opening ================= -->
+<header class="masthead">
+  <div class="kicker">Capabilities Pilot Technical Report · Revised Dec 8 2026</div>
+  <h1>Lux Lens 4B</h1>
+  <p class="lede">A reinforcement-learning environment for one optical-engineering decision: which starting lens design to give a classical optimizer for a camera brief. Qwen3.5-4B reads the brief, a manufacturing tolerance profile and eight candidate starters, and returns one starter ID. Refinement and Monte Carlo build simulation then grade the choice on nominal specification and <em>simulated</em> manufacturing yield.</p>
+</header>
+
+<div class="results wide" role="list" aria-label="Primary V3.1 results on the independent confirmation panel">
+  <div role="listitem"><div class="v accent">83.97%</div><div class="k">unrestricted simulated manufacturing yield, manufacturing-aware RL</div></div>
+  <div role="listitem"><div class="v">+7.07%</div><div class="k">relative to untouched Qwen (+5.54 pp; 78.43%)</div></div>
+  <div role="listitem"><div class="v">+1.78 pp</div><div class="k">over nominal-only RL (82.19%)</div></div>
+  <div role="listitem"><div class="v">99.78%</div><div class="k">JSON validity, manufacturing-aware RL</div></div>
+  <div role="listitem"><div class="v">24</div><div class="k">independent synthetic optical lineages, 96 briefs</div></div>
+</div>
+<p class="sigline">Prespecified lineage-level paired tests: <span class="num">+1.78 pp</span> over nominal-only RL (95% CI <span class="num">[0.56, 3.08]</span>, <span class="num">p = 0.04580</span>) and <span class="num">+5.54 pp</span> over untouched Qwen (95% CI <span class="num">[3.77, 7.28]</span>, <span class="num">p = 0.00052</span>). Both passed. The internal +5 and +10 percentage-point goals were not met, and the trained model remains <span class="num">1.84 pp</span> below the deterministic physics heuristic.</p>
+<p class="notice"><b>All yields are simulated.</b> Results concern Monte Carlo builds in a synthetic evaluation with provisional tolerance distributions, for one matched training seed. They do not establish physical production yield, superiority over classical methods or the physics heuristic, or focus-specific transfer.</p>
+
+<figure class="wide" id="hero-fig">
+  <div class="controls no-print">
+    <div class="seg" id="hero-mode" role="group" aria-label="Lens geometry"><button type="button" data-mode="nominal" aria-pressed="true">Nominal geometry</button><button type="button" data-mode="perturbed" aria-pressed="false">Perturbed geometry</button></div>
+    <button type="button" class="btn" id="hero-play" aria-pressed="true">Pause light</button>
+    <span class="small"><span class="tag ill">illustrative</span>browser tracer, not Optiland</span>
   </div>
-  <p class="small" style="margin-top:12px">The drawing is a live 2D trace in your browser of the Cooke triplet, one of the repo's starter lenses (SK16, F2, SK16; computed focal length 50.0 mm).</p>
-</div></header>
+  <div class="fig-body">
+    <canvas id="hero-canvas" role="img" aria-label="Ray trace of a Cooke triplet: parallel ray bundles at 0, 14 and 20 degrees refract through three elements, pass the aperture stop at the flint element and converge on the sensor plane."></canvas>
+    <div class="legend" style="margin-top:8px"><span style="color:var(--ray-0)"><i></i>0° bundle</span><span style="color:var(--ray-1)"><i></i>14° bundle</span><span style="color:var(--ray-2)"><i></i>20° bundle</span><span style="color:var(--mute)"><i class="dash"></i>nominal outline (perturbed view)</span><span style="color:var(--gold)"><i></i>sensor plane</span></div>
+  </div>
+  <figcaption><b>Figure 1. The Cooke triplet, traced in your browser.</b> Parallel light at three field angles enters from the left, refracts at each of the six spherical surfaces of the SK16 / F2 / SK16 triplet (Optiland’s reference Cooke lens), passes the aperture stop and comes to focus on the sensor plane. The browser’s paraxial trace gives a focal length of <span class="num" id="hero-efl">50.0</span> mm at an entrance pupil of 10 mm (about f/5). <em>Perturbed geometry</em> applies one fixed set of radius, thickness, gap, decenter and tilt errors, exaggerated for visibility. This is a simplified, independent 2D meridional Snell’s-law tracer with a Cauchy glass model, written for this page. It is not the Optiland simulation used in the research, and nothing it computes is an experimental result. With reduced motion enabled the figure is static; the button toggles the light animation.</figcaption>
+</figure>
 
-<section class="band deep" id="episode"><div class="wrap">
-  <h2>One episode runs through six stations</h2>
-  <p class="mute">The model acts once: it names a starter. Everything after that is physics. Pick a station, or let the token travel.</p>
-  <div class="route" role="tablist" id="route"></div>
-  <div class="panel" id="panel" role="tabpanel"></div>
-</div></section>
+<!-- ================= a. Abstract ================= -->
+<h2 id="abstract"><span class="sec">a</span>Abstract</h2>
+<p>Lux is a reinforcement-learning environment for one optical-engineering decision: which starting lens design to refine for a camera brief. Qwen3.5-4B reads the brief, a manufacturing tolerance profile and eight candidate starters, then returns one starter ID as JSON. A fixed 25-trial Optiland refinement and Monte Carlo build simulation grade each choice on nominal specification and simulated manufacturing yield. The model selects a starter; it does not generate or optimize the prescription itself.</p>
+<p>Earlier matched experiments (V2.3–V2.9) established that sampled GRPO could improve feasibility selection, but manufacturing-specific gains on the six-lineage development benchmark were small and uncertain. V3.0 introduced independently verified manufacturing reward tiers and demonstrated transfer on an engineered clearance challenge. V3.1 broadened the curriculum, addressed JSON formatting, and froze a separate independent confirmation panel before model training.</p>
+<p>The final V3.1 experiment trained two rank-16 LoRA adapters for 64 matched updates (512 presentations per arm) from untouched Qwen3.5-4B. A common checkpoint at update 32 was selected on separate calibration and clearance diagnostics. On the independent 96-brief, 24-lineage confirmation panel, manufacturing-aware RL achieved <strong>83.97% unrestricted simulated manufacturing yield</strong>, versus 82.19% for nominal-only RL and 78.43% for untouched Qwen. The prespecified lineage-level tests found gains of <strong>+1.78 percentage points</strong> over nominal-only (95% CI [0.56, 3.08], p = 0.04580) and <strong>+5.54 points</strong> over base (+7.07% relative; 95% CI [3.77, 7.28], p = 0.00052). JSON validity reached 99.78%.</p>
+<p>The study demonstrates a modest, statistically significant manufacturing-specific increment in simulated starter selection, beyond the effect of nominal-only training. The internal +5 and +10 percentage-point goals were not met. Alignment challenges improved most, while clearance-disagreement challenges regressed. The trained model remains 1.84 points below the deterministic physics heuristic. The result is limited to this synthetic evaluation and one matched training seed; it does not establish physical production yield, general superiority over classical methods, or focus-specific transfer. The original reserved final evaluation is distinct and remains unrun because its matching original seal and manifest have not been located. <a href="https://github.com/yav-fi/lux-lens-4b/blob/aec4a8705ae399e3b2038ab11a7ba847cc304798/research/v31/SCIENTIFIC_READOUT.md">Final scientific readout</a>.</p>
 
-<section class="band" id="factory"><div class="wrap">
-  <h2>The factory decides the reward</h2>
-  <p class="mute">A design that looks perfect on paper can still fail once lenses are actually made. Each simulated build draws random errors from a tolerance profile, refocuses if the profile allows, and is measured again. The share of builds that still meet the brief is the yield.</p>
+<!-- ================= b. Capability ================= -->
+<h2 id="capability"><span class="sec">b</span>Chosen capability and model</h2>
+<p>The capability is manufacturing-aware starter selection for refractive camera lenses: given a specification, tolerance profile and several candidate designs, pick the one most likely to satisfy the specification after numerical refinement and simulated fabrication errors. Lens designers make related decisions early in projects. An unsuitable starting point may require more optimization or yield a fragile design.</p>
+<p>The decision has three properties that suit RL with verifiable rewards:</p>
+<ul>
+  <li><strong>Checkable outcomes.</strong> Ray tracing and explicit nominal checks determine feasibility within the simulator. Monte Carlo builds estimate yield with finite-sample uncertainty; neither is a guarantee of physical manufacturing performance.</li>
+  <li><strong>A meaningful contrast.</strong> In the canonical Cooke example, the sharper starter (mean target MTF 0.574) passed 28/128 simulated builds while the less sharp one (0.529) passed 108/128. This is a counterexample to choosing the sharpest starting design, not proof that every classical heuristic is inferior (<a href="#cooke-case">§i</a>).</li>
+  <li><strong>A small action space.</strong> One integer out of eight makes exhaustive offline grading practical and permits inexpensive sampled action rollouts.</li>
+</ul>
+<p><strong>Model:</strong> Qwen/Qwen3.5-4B, non-thinking renderer, LoRA rank 16, trained with Tinker. The small model is cheap to train and potentially inexpensive to serve. The single-digit training action allows direct calculation of a constrained policy over eight token probabilities. Unrestricted inference must still emit valid JSON; formatting is measured independently.</p>
+<p>The capability is deliberately narrower than lens design. The model never edits a prescription; optimization and simulation are performed by the environment. The visible features include initial focal length, f-number, track length, MTF, throughput, clearances, glass sequence, lens radii, spacings, sensitivity probes and the numerical tolerance profile. The original V1 plan selected two starters. Since V2, the action is one starter, <code>{"starter_id": k}</code>, under contract <code>lux-selection-v2.0</code>. The V1 live attempt produced no useful within-group reward spread and no optimizer update.</p>
+
+<figure class="wide" id="pipeline">
+  <div class="pipe" role="tablist" aria-label="Pipeline stages"></div>
+  <div class="pipe-panel" id="pipe-panel" role="tabpanel"></div>
+  <div class="pipe-print"></div>
+  <figcaption><b>Figure 2. One decision, end to end.</b> Select a stage (or use the arrow keys) to see what happens there. Only stage 3 is performed by the language model: it chooses a starter by emitting one integer. Stages 2, 4 and 5 are performed by the classical environment (candidate generation, bounded Optiland refinement, nominal checks and Monte Carlo build simulation), and their outcomes are precomputed and cached before hosted RL. During training, stage 6 is a lookup of cached outcomes; Optiland does not run inside training updates. Lens drawings are illustrative.</figcaption>
+</figure>
+
+<!-- ================= c. Related work ================= -->
+<h2 id="related"><span class="sec">c</span>Related academic and commercial work</h2>
+<p>The literature reviewed in the original draft emphasizes generating starting points or making optimization tolerance-aware. Lux instead trains a small language model to choose among supplied starters based on outcomes after refinement and simulated manufacturing. The literature comparison is a targeted survey, not an exhaustive priority claim.</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Work</th><th>What it does</th><th>Relation to Lux</th></tr></thead>
+  <tbody>
+    <tr><td>Côté, Lalonde &amp; Thibault, <a href="https://www.bohrium.com/paper-details/extrapolating-from-lens-design-databases-using-deep-learning/812732781724434432-513">Optics Express 2019</a>; <a href="https://core.ac.uk/download/442621058.pdf">2021 framework</a></td><td>Neural networks propose starting points from lens databases and specifications.</td><td>Same decision stage; Lux ranks supplied starters using simulated manufacturing outcomes.</td></tr>
+    <tr><td>Yang, Fu &amp; Heidrich, <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11297943/">Nature Communications 2024 (DeepLens)</a></td><td>Differentiable ray tracing and curriculum-based compound-lens design.</td><td>Lux retains a classical optimizer and learns which initial design to give it.</td></tr>
+    <tr><td>Dai et al., <a href="https://arxiv.org/abs/2502.04719">Tolerance-Aware Deep Optics (2025)</a></td><td>Samples manufacturing and assembly tolerances during optimization.</td><td>Lux uses tolerance simulation to grade selection rather than optimize optical surfaces directly.</td></tr>
+    <tr><td>Geng, Sun et al., <a href="https://arxiv.org/abs/2602.23761">OptiAgent (2026)</a></td><td>LLM post-training with optical rewards to generate lens prescriptions.</td><td>Closely related RL work; Lux uses a small, discrete decision and a matched manufacturing reward control.</td></tr>
+    <tr><td>Sun et al., <a href="https://arxiv.org/pdf/2609.30450">LensDesigner (2026)</a></td><td>LLM agent and retrieved seed designs for lens refinement.</td><td>Lux trains a 4B model on a single verifiable selection decision.</td></tr>
+    <tr><td>Yow et al., <a href="https://dr.ntu.edu.sg/server/api/core/bitstreams/3d98e804-c565-4538-a77d-eea7bda6f846/content">AI Review 2024</a></td><td>Review of AI for optical starting-point design.</td><td>Frames the problem that Lux addresses.</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Commercial tools.</strong> Ansys Zemax OpticStudio and Synopsys CODE V offer classical lens optimization and tolerancing. The original market research notes tolerance operands in OpticStudio 2024 R2 and a CODE V library of 2,400 lens models (<a href="https://www.astuteanalytica.com/industry-report/optical-design-software-market">Astute Analytica</a>). LightTrans VirtualLab Fusion has also introduced AI-driven modeling tools. Lux investigates a learned ranking policy at the starter-choice stage, complementary to conventional engineering tools rather than a replacement for them.</p>
+<p>The project’s particular contribution is a verifiable manufacturing-sensitive training signal, matched nominal-only controls, and inference at the lineage level. External literature and commercial descriptions are retained from the original report and require a final citation and novelty check before publication.</p>
+
+<!-- ================= d. Market ================= -->
+<h2 id="market"><span class="sec">d</span>TAM / SAM / SOM for an API</h2>
+<p>A starter-screening API for refractive camera optics is a niche within the optical design software market. Published estimates differ by almost eightfold; the ranges and assumptions below are retained as illustrative business scenarios, not validated demand or revenue forecasts.</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Layer</th><th>Definition</th><th>Estimate</th><th>Basis</th></tr></thead>
+  <tbody>
+    <tr><td>TAM</td><td>Global optical design software spend, 2025</td><td class="n">$280M–$2.17B</td><td><a href="https://www.marketresearch.com/Deep-Insights-Research-Co-DIR-v4285/Global-Optical-Design-Software-Research-41703261">DIResearch</a> and <a href="https://www.wiseguyreports.com/reports/optical-design-software-market">WiseGuy Reports</a>.</td></tr>
+    <tr><td>SAM</td><td>Refractive imaging lens design potentially accessible to a cloud API</td><td class="n">$25M–$195M</td><td>Assume 30% of spend is refractive imaging and 30% of that is cloud-accessible given IP concerns.</td></tr>
+    <tr><td>SOM</td><td>Illustrative year-3 revenue</td><td class="n">$2M–$3.75M<br>(roughly $2M–$4M)</td><td>100–150 paying teams at $20k–$25k per year, or 4,000–5,000 screened briefs at $5 per brief per team.</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Unit economics.</strong> At the original quoted Tinker input rate of $0.33 per million uncached tokens, a 4,096-token prompt costs about $0.00135 before output, hosting, networking and overhead. The original draft estimates roughly 2–3 CPU-minutes for eight refinements and approximately 100 builds per feasible candidate. Actual cost depends on parallelism, task difficulty, infrastructure and whether optical feature generation or verification is included. Cached benchmark grading is not the cost of a new customer’s unseen task. The API cost and throughput claims therefore require separate measurements.</p>
+<p>Camera-module manufacturers and optical design houses are potential customers. A plausible integration is a starter-ranking plugin for existing design software, not a replacement for tolerancing. Adoption requires correlation with physical yield, strong IP protection and an accuracy/latency advantage relative to engineering baselines. V3.1 does not yet beat the physics heuristic, so the commercial case is a hypothesis rather than an established product advantage.</p>
+
+<!-- ================= e. Evaluation design ================= -->
+<h2 id="evaluation"><span class="sec">e</span>Evaluation task design and justification</h2>
+<p>Each task presents eight independent candidates, a camera brief and a provisional tolerance profile. The model makes one choice. Labels come from cached refinement and simulation, generated on purpose-separated streams. Evaluation is not performed on individual build outcomes as independent statistical units; related briefs share optical geometry and ancestry.</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Panel</th><th>Size / lineage units</th><th>Draws per feasible action</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td>Legacy development</td><td>24 briefs, two orders, six published/reference lineages</td><td>32 historical; fresh 32-draw rescoring</td><td>Historical development, repeatedly inspected; continuity only in V3.1.</td></tr>
+    <tr><td>V3.0 clearance supplement</td><td>24 pools, two orders, eight synthetic templates</td><td>32 scoring builds</td><td>Registered narrow clearance-transfer challenge; later checkpoint guard.</td></tr>
+    <tr><td>V3.1 calibration</td><td>24 briefs, eight separate synthetic parents</td><td>128 scoring builds</td><td>Common checkpoint selection only.</td></tr>
+    <tr class="em"><td>V3.1 confirmation</td><td>96 briefs, 24 audited synthetic parents, six per stratum</td><td>128 fresh scoring builds</td><td>Registered primary endpoint; completed.</td></tr>
+    <tr><td>Original reserved final</td><td>Original membership and seal not located</td><td>Original definitive protocol requires at least 100</td><td>Separate, blocked; no final predictions or outcomes accessed.</td></tr>
+  </tbody>
+</table></div>
+<p>The six legacy lineages are Gauss, Steinheil, TOA-type wide-gap ED, Herzberger–Hoadley, Beecher–Miles and Laikin telescope triplet. V3.1 confirmation is independently generated from synthetic parents, not 24 independently sourced published designs. It contains two representative and two challenge briefs per parent; the four challenge strata are shape, alignment, clearance disagreement and profile reversal. Related layouts are checked in a coarser sensitivity grouping.</p>
+
+<h3>What is measured</h3>
+<ul>
+  <li><strong>Primary V3.1 endpoint:</strong> mean unrestricted simulated manufacturing yield. Each brief is presented in two orders with 24 independently seeded completions per order, temperature 1, top-p 1, maximum 64 tokens. Invalid JSON and nominally infeasible picks earn zero. There are 4,608 completions per arm; they are averaged within order, brief and equally weighted lineage.</li>
+  <li><strong>Forced-prefix diagnostic:</strong> normalize the eight legal digit probabilities after the common spaced JSON prefix, then evaluate expected yield conditional on nominal feasibility. This measures preference apart from format but is not the primary endpoint or a separately registered significance test.</li>
+  <li><strong>Historical measures:</strong> earlier V3.0 fixed-choice scoring normalized exact compact/spaced JSON paths; joint path coverage also measured formatting. Do not equate this with the V3.1 forced-prefix probe. Legacy unrestricted runs use eight completions per order, including archived base replies.</li>
+  <li><strong>Engineering controls:</strong> uniform random selection, maximum initial clearance, the physics heuristic and same-draw best-candidate oracle on V3.1. Earlier legacy work also used closest-to-spec and a training-only ranker. The oracle uses scoring outcomes and is an optimistic in-panel ceiling, not an available deployable selector.</li>
+</ul>
+
+<h3>Why it measures the capability</h3>
+<p>Published reference prescriptions were checked against independent paraxial ABCD and Snell-law calculations. The historical audit reported agreement to within 1.5e-8 mm for focal length in recorded checks. MTF measurements used 128 pupil samples, with 256 near thresholds; V3.1 rechecks retained nominal labels at 256. A historical 96-design convergence audit found stable pass labels at 128 and 256. Prescription identity, normalized geometry and parent cohort checks mitigate leakage; they do not establish that all real-world lenses are independent. V3.1 freezes confirmation membership without observing model outputs or fresh scoring builds. Challenge qualification relies on physics, independent paired draws and mechanism ablations; representative briefs retain weak or absent oracle headroom.</p>
+<p><strong>Known limitations.</strong> Tolerance distributions are provisional and no external optical review is recorded. All conclusions concern simulated manufacturing. Legacy development is repeatedly inspected; its fresh oracle yield is 57.03%, and only 11/24 briefs meet the 62.5% target on fresh labels (14/24 on historical labels). V3.0 clearance is an engineered cue-learning challenge, not broad optical reasoning. The V3.1 confirmation panel is a deliberately balanced mixture of representative and challenge cases, not a random sample of industry production. Focus has no dedicated confirmation stratum. The original planned approximately 650-brief reserved evaluation was not run, and a one-ancestry inspected pilot is not a valid replacement. <a href="https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/research/v31/PROTOCOL.md">Protocol</a> · <a href="https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/research/v31/RESERVED_FINAL_PLAN.md">Reserved final plan</a>.</p>
+
+<!-- ================= f. Training design ================= -->
+<h2 id="training"><span class="sec">f</span>Training task design and justification</h2>
+<p>Training uses the same one-step decision, with independently qualified physical pools and randomized candidate IDs and display positions. The model receives initial optical features, not the cached refined outcomes or simulated-yield labels.</p>
+
+<h3>Historical V3.0 roster</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Component</th><th class="n">Briefs</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>Legacy qualified</td><td class="n">73</td><td>Optiland Cooke triplet; published short-flint and rear-fluorite achromats.</td></tr>
+    <tr><td>Synthetic expansion</td><td class="n">70</td><td>Crown-first/flint-first doublets and front-/rear-negative triplets.</td></tr>
+    <tr class="sub"><td><b>Total</b></td><td class="n">143</td><td>Historical uniform yield 61.37%; oracle 91.65%.</td></tr>
+  </tbody>
+</table></div>
+<p>Earlier briefs carried overlapping tags for feasibility, optimization potential, robustness, trade-offs and complete selection. 98 had replicated manufacturing contrasts, 56 had all eight starters nominally feasible and 78 met V3.0’s stricter reward-tier certification.</p>
+
+<h3>Completed V3.1 curriculum</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Component</th><th class="n">Presentations per arm</th></tr></thead>
+  <tbody>
+    <tr><td>Historical briefs</td><td class="n">128</td></tr>
+    <tr><td>New single-profile pools</td><td class="n">256</td></tr>
+    <tr><td>New paired-profile reversal pools (64 × 2)</td><td class="n">128</td></tr>
+    <tr class="sub"><td><b>Total</b></td><td class="n">512</td></tr>
+    <tr class="sub"><td>New reward-bearing presentations</td><td class="n">172</td></tr>
+    <tr><td>Historical reward-bearing presentations</td><td class="n">72</td></tr>
+    <tr><td><b>Total reward-bearing presentations</b></td><td class="n">244</td></tr>
+  </tbody>
+</table></div>
+<figure class="wide">
+  <div class="fig-body" id="ch-curr"></div>
+  <figcaption><b>Figure 3. Composition of the frozen V3.1 curriculum, per arm.</b> Top bar: 512 presentations (64 updates × 8 prompt groups) split by source. Bottom bar: the 244 reward-bearing presentations (72 historical + 172 new); the hatched remainder (268) is the difference 512 − 244. The report does not break the 172 new reward-bearing presentations down by single-profile versus reversal pools, so the figure does not either. Values from §f.</figcaption>
+</figure>
+<p>The frozen 64-update schedule contains eight prompt groups per update. Training pool generation targets shape error, alignment/pupil clipping, axial focus, clearance disagreement and strict profile reversals. The focus pilot produced insufficient verified reward tiers; the documented Dec 4 amendment removed the hard focus minimum without weakening optical or reward qualification thresholds. Four qualified focus pools from four parents (one verified tier) were retained. New presentations are capped at 35% per route and 50% per overlapping physical failure mode, with 35–55% of all presentations nominally informative. The roster prioritizes verified reward exposure and parent diversity.</p>
+
+<h3>Why these tasks should build the capability</h3>
+<p>The cached nominal and manufacturing outcomes provide objective signals within the simulation. Nominal ties allow manufacturing reward to distinguish choices that all meet specification. Verified high/low yield tiers require a 25-point cross-tier gap on both construction and replication streams and at least 15 points on fresh 32-build qualification. The maximum paired exact McNemar p-value across cross-tier pairs enters a Benjamini–Hochberg screen at q = 0.05. Only qualified tiers receive the manufacturing bonus. The nominal-only comparator sees identical briefs, ordering, shared sampling streams, initialization and optimization settings. Both arms receive the same digit-masked syntax-loss rule; the realized adaptive weight can differ with the GRPO gradient norm.</p>
+<p>The tier reward is a robust but coarse signal, not the exact yield of every candidate. All 244 reward-bearing groups produced a nonzero manufacturing gradient in the yield-aware arm. Candidate order and local IDs are randomized deterministically; shortcuts are mitigated, not eliminated. The spherical air-spaced doublet/triplet restriction and synthetic recipes limit scope, and the results do not establish the ability to resolve every profile reversal.</p>
+
+<!-- ================= g. Task production ================= -->
+<h2 id="production"><span class="sec">g</span>Task production process</h2>
+<p>The original V2 pipeline (<code>python -m lux_frontier.v2 generate</code>, then <code>manufacture</code>) is extended by V3.1’s mechanism-specific generators under <code>research/v31/</code>. Selected tasks, rosters, scoring and source fingerprints are stored in SHA-256-checked envelopes.</p>
+<ol>
+  <li><strong>Source and verify a reference.</strong> Import a published or synthetic air-spaced spherical prescription: radii, spacings, catalog glass, apertures and stop. Check first-order focal length and independent rays where applicable. Audit synthetic parent geometry and cohort membership.</li>
+  <li><strong>Build a pool.</strong> Produce eight candidate starters and a common brief: EFL, f-number, track, pupil throughput and MTF thresholds. Attach a process profile. Historical profiles include precision-fixed, standard-fixed, standard-adjusted and economy-adjusted; V3.1 adds provisional targeted profiles.</li>
+  <li><strong>Measure prompt features.</strong> Trace initial lenses at 128 pupil samples, remeasure near thresholds at 256, and compute finite-difference sensitivity probes. These include a 50 µm sensor shift, 0.1% front-radius change and 10 µm front-element decenter.</li>
+  <li><strong>Refine every starter.</strong> Apply the same bounded 25-trial optimizer (including the initial lens); sensor ±0.50 mm, radii ±4%, thicknesses/gaps ±12%. Glass, aperture and stop remain fixed. Physically invalid updates are rejected.</li>
+  <li><strong>Check nominal feasibility.</strong> Verify focal length, f-number, track, throughput, MTF and geometry. V3.1 rechecks retained labels at 256 pupil samples.</li>
+  <li><strong>Simulate builds.</strong> Use common random draws across candidates, with disjoint purpose-keyed streams: eight construction, 16 replication, 32 qualification and 128 V3.1 evaluation draws per feasible action. Inject radius, thickness, gap, decenter and tilt perturbations and apply the profile’s refocus compensation. Cache pass bits and optical outcomes.</li>
+  <li><strong>Qualify and freeze.</strong> Use physics-only challenge criteria and independent streams, audit membership and geometry, verify reward tiers, balance the curriculum and seal model-blind evaluation membership before remote execution.</li>
+</ol>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Task type</th><th>Sourcing and qualification</th></tr></thead>
+  <tbody>
+    <tr><td>Representative</td><td>Physically valid briefs, kept even with limited headroom. V3.1 reserves two per confirmation parent.</td></tr>
+    <tr><td>Legacy challenger</td><td>Feasible pairs with replicated ≥25-point yield differences straddling the 62.5% target in the historical design.</td></tr>
+    <tr><td>Synthetic expansion</td><td>Four train-only doublet/triplet forms; verified nominal labels and replicated contrasts.</td></tr>
+    <tr><td>V3.0 clearance</td><td>Eight synthetic glass/stop templates, narrow air-clearance variation; ≥2 feasible candidates and qualified paired gap.</td></tr>
+    <tr><td>V3.1 shape, alignment and focus</td><td>For nominated optical mechanisms, ≥60% of fragile failures are optical, and the nominated ablation rescues at least four and half of these; paired gap ≥15 points, exact p ≤0.05 on fresh qualification.</td></tr>
+    <tr><td>V3.1 clearance disagreement</td><td>A nominally feasible starter outperforms the maximum-initial-clearance feasible candidate; qualified paired gap and fresh test.</td></tr>
+    <tr><td>V3.1 profile reversal</td><td>Same physical pool, fits and requirements; disjoint best sets across streams, same feasible pair reverses by ≥15 points in both directions with fresh qualification.</td></tr>
+  </tbody>
+</table></div>
+<p>Ablations separately remove radius/thickness, decenter/tilt, or gap errors, or replace limited refocus with near-continuous refocusing. Causes may overlap. Post-refinement focus scouts use their own draw namespace; they do not replace independent qualification. A cloud CPU worker augmented the Mac during V3.1 generation after a ten-proposal cross-platform parity check (project execution record). The final confirmation scoring comprises 77,568 optical builds across 96 briefs.</p>
+
+<figure class="wide" id="factory">
+  <p class="notice" style="margin-bottom:16px"><b>Illustrative browser simulation.</b> The builds below are drawn by the simplified browser tracer. Its pass rule (every field’s RMS spot ≤ 1.25 × nominal + 2 µm, at 0°, 14° and 20°) is an educational proxy. It is not the research environment’s Optiland MTF and nominal-feasibility grader, and browser yields are never experimental measurements.</p>
+  <div id="fac-gloss" class="errgloss" aria-label="The six manufacturing error types"></div>
   <div class="fac">
     <div>
-      <div class="fig" id="build"><canvas id="buildC" aria-label="Current simulated build, fabrication errors drawn 150 times larger"></canvas></div>
-      <div class="fans" id="fans"></div>
-      <p class="small" style="margin-top:10px">Above: the current build with its errors drawn 150× larger. Below: ray fans, the image error of each ray across the pupil, at three field angles. Dashed lines are the nominal lens; solid lines are this build.</p>
+      <canvas id="fac-canvas" role="img" aria-label="Selected simulated build: nominal Cooke triplet as a dashed outline, perturbed build as a solid outline, with on-axis rays and the sensor position."></canvas>
+      <div class="fans">
+        <div><canvas id="fan0" role="img" aria-label="Ray fan at 0 degrees"></canvas><p id="fl0">0°</p></div>
+        <div><canvas id="fan1" role="img" aria-label="Ray fan at 14 degrees"></canvas><p id="fl1">14°</p></div>
+        <div><canvas id="fan2" role="img" aria-label="Ray fan at 20 degrees"></canvas><p id="fl2">20°</p></div>
+      </div>
+      <div class="table-wrap" style="margin-top:14px"><table class="errtab" id="fac-errs"></table></div>
     </div>
     <div>
-      <label class="small" for="prof">Tolerance profile (values from <code>v2/optics.py</code>)</label>
-      <div class="seg" id="prof" role="group"></div>
-      <table id="ptab"></table>
-      <div class="grid64" id="g64" aria-label="64 simulated builds; gold passed, outlined failed"></div>
-      <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span class="big" id="yield">–</span><span class="mute" id="ycount">yield</span></div>
-      <div class="meter"><i id="ymeter" style="width:0"></i></div>
-      <p style="margin-bottom:4px">Reward <b id="rew">–</b> <span class="small" id="rnote"></span></p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" id="run">Run 64 builds</button></div>
-      <p class="small" style="margin-top:14px">Illustrative pass rule: every field's RMS spot stays within 1.25× nominal + 2 µm. This stands in for the repo's MTF thresholds, which Optiland measures in 3D.</p>
+      <p class="chart-title">Tolerance profile <span class="small">(starting values from <code>lux_frontier/v2/optics.py</code>)</span></p>
+      <div class="seg" id="fac-prof" role="group" aria-label="Tolerance profile" style="margin-bottom:12px"></div>
+      <div id="fac-sliders"></div>
+      <p class="small" style="margin:4px 0 12px">Untick an error type to remove it, like the report’s mechanism ablations. The same random draws are reused, so the effect of each change is visible.</p>
+      <div class="slider"><label for="fac-exag">Display exaggeration</label><input type="range" id="fac-exag" min="1" max="300" step="1" value="120"><output id="fac-exag-out">×120</output></div>
+      <div class="controls" style="margin-top:12px"><button type="button" class="btn primary" id="fac-run">Run 64 new builds</button></div>
+      <div class="grid64" id="fac-grid" aria-label="64 illustrative builds: filled cells pass the proxy rule, red-outlined cells fail. Select a cell to inspect it."></div>
+      <div class="big" id="fac-yield">—</div>
+      <p class="small" id="fac-count" style="margin-top:6px"></p>
     </div>
   </div>
-</div></section>
+  <figcaption><b>Figure 4. An illustrative manufacturing line.</b> Each build draws radius errors (normal, truncated at 3σ, per surface), centre-thickness and air-gap errors (uniform ±), element decenter (normal σ) and tilt (uniform ±, about the front vertex), then refocuses the sensor within the profile’s travel and step if the profile is adjustable. Top left: the selected build, with nominal geometry dashed and the perturbed build solid, geometry errors magnified by the display exaggeration. Below: tangential ray fans (transverse image error against pupil coordinate, ±60 µm full scale) at 0°, 14° and 20°, nominal dashed and this build solid. The table lists the build’s sampled errors at true scale. Right: 64 browser builds and their proxy pass fraction (fan labels read RMS spot / proxy limit). Switching from <code>standard-fixed</code> to <code>standard-adjusted</code> keeps the same error distributions but allows ±0.12 mm refocus, which in this toy model rescues most failing builds. These are teaching values, not experimental yields; the research environment instead uses Optiland, full nominal checks and MTF thresholds, with 128 fresh builds per feasible action in V3.1 confirmation.</figcaption>
+</figure>
 
-<section class="band deep" id="training"><div class="wrap two">
-  <div>
-    <h2>Rewards become a learning signal</h2>
-    <p>For each brief, the model samples a group of answers. Every answer is graded by the cached optical outcomes, and its advantage is its reward minus the group mean. Better-than-average starters are reinforced and worse ones are discouraged. Only the completion tokens carry the update.</p>
-    <p>The answer is a single digit inside fixed JSON, so V3.1 adds a small digit-masked syntax loss (weight 0.10) that keeps the format stable without teaching which digit to pick.</p>
-    <p class="mute">The research protocol compares matched GRPO arms over a 512-slot curriculum with 128 historical rows. It confirms results on an independent 24-lineage panel, with paired lineage-level statistics. Portable LoRA adapters are exported with SHA-256 receipts.</p>
-  </div>
-  <div class="draw">
-    <p class="small" style="margin-top:0">One illustrative group of eight samples for a single brief</p>
-    <div class="grpo" id="grpo"></div>
-  </div>
-</div></section>
+<h3>Harbor packaging</h3>
+<p>The <a href="https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/lux_frontier/v2/artifacts.py">V2 exporter</a> writes <code>instruction.md</code>, <code>task.toml</code>, a Python 3.12 slim Dockerfile, a copied <code>tests/grading.py</code>, hidden cached outcomes, <code>tests/test.sh</code> and an oracle <code>solution/solve.sh</code>. Earlier local verifier examples produced 0.940625 for a correct Beecher–Miles choice and zero for a malformed reply. The generic exporter grades the historical continuous-yield contract; V3.1 training uses the distinct nominal-plus-certified-tier reward described below. A release task bundle must clearly specify phase, prompt representation, hidden labels and reward semantics, and be checked against the final V3.1 task definitions. No completed 20+ environment release ZIP or full Docker/Harbor verification is established by the reviewed commit. Do not treat the exporter itself as proof of the required deliverable.</p>
 
-<section class="band" id="repo"><div class="wrap">
-  <h2>Where each piece lives in the repo</h2>
-  <div class="two">
-    <div class="scroll"><table class="stack"><thead><tr><th>Module</th><th>Role</th></tr></thead><tbody id="mods"></tbody></table></div>
-    <div>
-      <h3>Run it locally</h3>
-      <button class="btn copy" id="cp">Copy</button>
-      <pre id="cmds">uv sync --extra test
-uv run pytest
-uv run lux-cooke-smoke          # independent Cooke ray-trace check
-uv run python -m lux_frontier.v2 --help
-sh research/v31/run.sh smoke    # offline V3.1 verification</pre>
-      <h3 style="margin-top:28px">How the environment evolved</h3>
-      <p><b>V1</b> asked the model for two distinct starters. <b>V2</b> narrowed the action to one starter, refined individually, with exhaustive cached grading and browser replay. <b>V3.1</b> builds a curriculum from verified physical mechanisms (focus, clearance, spacer, shape and alignment), where nominal quality and manufacturing yield disagree. Those are the cases where a model has to reason about robustness.</p>
+<h3>Throughput and interactive visualization</h3>
+<p>The original V2.3 sweep generated 80 briefs in 899 wall-seconds on seven workers; historical 128- and 256-sample median measurement times were 0.311 and 0.508 CPU-seconds. V3.1 required targeted qualification and additional compute, so those earlier timings are not a universal cost estimate.</p>
+<p>Ava’s <a href="https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/site/index.html">interactive site</a> adds a live 2D meridional Snell-law ray trace of a Cooke triplet, a six-station episode walkthrough, tolerance controls and 64 illustrative browser builds, ray fans, and a reward/advantage visualization. It is an educational companion, not a reproduction of the research simulator. Its eight V1 development briefs use a 0.90 illustrative target; its browser factory uses an RMS spot-size proxy (1.25× nominal + 2 µm) rather than the real Optiland MTF and full feasibility checks. Its eight-sample GRPO example and continuous-yield reward illustrate older concepts; V3.1 uses 64 sampled digits, importance correction, certified tier bonuses and masked syntax loss. Browser-generated yields must never be presented as experimental measurements.</p>
+<p class="small">Note on this page: the report paragraph above describes the site at the reviewed snapshot <code>095ddcc</code>. This rebuilt page keeps the browser ray trace and illustrative factory (Figures 1 and 4) and replaces the older eight-sample GRPO example with an illustration of the actual V3.1 objective (Figure 10).</p>
+
+<!-- ================= h. Results ================= -->
+<h2 id="results"><span class="sec">h</span>Final checkpoint performance, RL setup and statistics</h2>
+
+<h3>Registered independent confirmation (V3.1)</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Arm</th><th class="n">Unrestricted simulated yield</th><th class="n">JSON validity</th><th class="n">Nominally feasible per attempt</th></tr></thead>
+  <tbody>
+    <tr><td>Untouched Qwen</td><td class="n">78.43%</td><td class="n">95.23%</td><td class="n">89.50%</td></tr>
+    <tr><td>Nominal-only RL</td><td class="n">82.19%</td><td class="n">99.89%</td><td class="n">92.27%</td></tr>
+    <tr class="em"><td>Manufacturing-aware RL</td><td class="n"><b>83.97%</b></td><td class="n"><b>99.78%</b></td><td class="n"><b>92.80%</b></td></tr>
+  </tbody>
+</table></div>
+<figure class="wide">
+  <div class="fig-body">
+    <div class="legend" style="margin-bottom:8px"><span><i class="sq" style="background:var(--arm-base)"></i>Untouched Qwen</span><span><i class="sq" style="background:var(--arm-nom)"></i>Nominal-only RL</span><span><i class="sq" style="background:var(--arm-man)"></i>Manufacturing-aware RL</span></div>
+    <div class="chart-grid">
+      <div><p class="chart-title">Unrestricted simulated yield</p><p class="chart-sub">primary endpoint, %</p><div id="ch-yield"></div></div>
+      <div><p class="chart-title">JSON validity</p><p class="chart-sub">% of completions</p><div id="ch-json"></div></div>
+      <div><p class="chart-title">Nominally feasible per attempt</p><p class="chart-sub">% of completions</p><div id="ch-feas"></div></div>
     </div>
   </div>
-</div></section>
+  <figcaption><b>Figure 5. Three-arm results on the registered V3.1 confirmation panel</b> (96 briefs, 24 synthetic lineages, two orders × 24 completions per brief, 4,608 completions per arm; 128 fresh simulated builds per feasible action). All axes are zero-based percentages. Values are those of the table above.</figcaption>
+</figure>
 
-<footer class="band"><div class="wrap small">Lux Lens 4B · lux-frontier 0.1.0 · Diagrams on this page are computed live with a simplified 2D tracer; the training environment uses Optiland 0.6.3.</div></footer>
+<div class="table-wrap"><table>
+  <thead><tr><th>Comparator</th><th class="n">Absolute gain</th><th class="n">Relative gain</th><th class="n">95% CI (pp)</th><th class="n">Paired p</th></tr></thead>
+  <tbody>
+    <tr><td>Nominal-only RL</td><td class="n">+1.78 pp</td><td class="n">+2.17%</td><td class="n">[0.56, 3.08]</td><td class="n">0.04580</td></tr>
+    <tr><td>Untouched Qwen</td><td class="n">+5.54 pp</td><td class="n">+7.07%</td><td class="n">[3.77, 7.28]</td><td class="n">0.00052</td></tr>
+  </tbody>
+</table></div>
+<figure class="wide">
+  <div class="fig-body" id="ch-ci"></div>
+  <figcaption><b>Figure 6. Primary improvements with 95% confidence intervals.</b> Squares mark the point estimate of manufacturing-aware RL minus each comparator, in percentage points of unrestricted simulated yield; whiskers are the stratified-bootstrap 95% intervals (10,000 replicates resampling parents within strata). The solid line is zero effect; dashed lines are the internal +5 and +10 pp targets, which the intervals do not establish. The third row (open square) is the coarser power-layout/stop grouping (21 groups), a sensitivity check on the same observations rather than an additional primary test.</figcaption>
+</figure>
+<p>Both prespecified comparisons passed. The gain over nominal-only narrowly clears p ≤ 0.05, and the confidence intervals are below the internal +5 and +10 percentage-point targets. The relative gain over untouched Qwen exceeds 5%; the point gain is also above five points, but the interval does not establish a gain greater than five points. The p-values test improvement over zero. JSON validity exceeded the 96% target. These are fixed-model-pair results on a synthetic confirmation panel, not estimates of retraining-seed variability.</p>
 
-<script>
-{
-const GOLD='#d9b25f',INK='#f5f2ea',BG='#0b1a33',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* ---------- optics: 2D meridional Snell's-law tracer ---------- */
-const GLASS={SK16:[1.6048,.005387],F2:[1.59417,.008927]};
-const nAt=(g,l)=>g?GLASS[g][0]+GLASS[g][1]/(l*l):1;
-const BASE=[{R:22.01359,t:3.25896,g:'SK16',a:9.6},{R:-435.76044,t:6.00755,g:null,a:9.6},{R:-22.21328,t:.99997,g:'F2',a:5.4},{R:20.29192,t:4.75041,g:null,a:5.4},{R:79.6836,t:2.95208,g:'SK16',a:8.6},{R:-18.39533,t:42.20778,g:null,a:8.6}];
-function build(err){const S=[];let z=0;
-  for(let e=0;e<3;e++){const f=BASE[2*e],b=BASE[2*e+1],dec=err?err.dec[e]:0,th=err?err.tilt[e]:0;
-    const R1=f.R*(1+(err?err.dr[2*e]:0)),R2=b.R*(1+(err?err.dr[2*e+1]:0)),tc=f.t+(err?err.dt[2*e]:0);
-    S.push({zv:z,yv:dec,th,c:1/R1,a:f.a,g:f.g});S.push({zv:z+tc*Math.cos(th),yv:dec+tc*Math.sin(th),th,c:1/R2,a:b.a,g:b.g});
-    z+=tc+b.t+(err&&e<2?err.dt[2*e+1]:0);}
-  return {S,img:z};}
-function trace(sys,ray,lam,zEnd){let {y,z,dy,dz}=ray,n1=1;const pts=[[z,y]];
-  for(const s of sys.S){const co=Math.cos(s.th),si=Math.sin(s.th);
-    let ly=(y-s.yv)*co-(z-s.zv)*si,lz=(y-s.yv)*si+(z-s.zv)*co,ldy=dy*co-dz*si,ldz=dy*si+dz*co;
-    const c=s.c,b=2*c*(ly*ldy+lz*ldz)-2*ldz,k=c*(ly*ly+lz*lz)-2*lz,disc=b*b-4*c*k;if(disc<0)return null;
-    const t=2*k/(-b+Math.sqrt(disc));ly+=t*ldy;lz+=t*ldz;if(Math.abs(ly)>s.a)return null;
-    let ny=c*ly,nz=c*lz-1;const nl=Math.hypot(ny,nz);ny/=nl;nz/=nl;let ci=ny*ldy+nz*ldz;if(ci<0){ny=-ny;nz=-nz;ci=-ci}
-    const n2=nAt(s.g,lam),mu=n1/n2,ct2=1-mu*mu*(1-ci*ci);if(ct2<0)return null;const g=Math.sqrt(ct2)-mu*ci;
-    ldy=mu*ldy+g*ny;ldz=mu*ldz+g*nz;n1=n2;y=s.yv+ly*co+lz*si;z=s.zv-ly*si+lz*co;dy=ldy*co+ldz*si;dz=-ldy*si+ldz*co;pts.push([z,y]);}
-  const t=(zEnd-z)/dz;y+=t*dy;z=zEnd;pts.push([z,y]);return {pts,y,dy,dz};}
-const STOP=2,EPD=10,Z0=-12;
-function bundle(sys,deg,lam,n,zEnd){const u=deg*Math.PI/180,dy=Math.sin(u),dz=Math.cos(u);
-  const sub={S:sys.S.slice(0,STOP+1)};
-  const at=h=>{const p=trace(sub,{y:h,z:Z0,dy,dz},lam,sys.S[STOP].zv);return p?p.pts[STOP+1][1]-sys.S[STOP].yv:NaN};
-  let h0=(Z0-4)*Math.tan(u),h1=h0+1;
-  for(let i=0;i<12;i++){const f0=at(h0),f1=at(h1);if(!isFinite(f0)||!isFinite(f1)||f1===f0)break;const h2=h1-f1*(h1-h0)/(f1-f0);h0=h1;h1=h2;if(Math.abs(f1)<1e-7)break}
-  const out=[];for(let i=0;i<n;i++){const p=-EPD/2+EPD*i/(n-1),r=trace(sys,{y:h1+p/dz,z:Z0,dy,dz},lam,zEnd);if(r){r.p=p/(EPD/2);out.push(r)}}return out;}
-const spotAt=(rays,z)=>rays.map(r=>{const [zl,yl]=r.pts[r.pts.length-1];return {y:yl+(z-zl)*r.dy/r.dz,p:r.p}});
-const rms=s=>{if(s.length<3)return Infinity;const m=s.reduce((a,r)=>a+r.y,0)/s.length;return Math.sqrt(s.reduce((a,r)=>a+(r.y-m)**2,0)/s.length)};
-function bestFocus(sys,lo,hi){const r=bundle(sys,0,.55,21,sys.img);let best=sys.img,bv=Infinity;for(let z=lo;z<=hi;z+=.005){const v=rms(spotAt(r,z));if(v<bv){bv=v;best=z}}return best}
-const NOM=build(null),ZF=bestFocus(NOM,NOM.img-1,NOM.img+1),FIELDS=[0,14,20];
-const NOMSPOT=FIELDS.map(d=>rms(spotAt(bundle(NOM,d,.55,15,ZF),ZF))),LIMIT=NOMSPOT.map(v=>v*1.25+.002);
-/* ---------- drawing helpers ---------- */
-function ctxOf(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);return [x,r.width,r.height]}
-function elementPath(S,e,X,Y){const out=[];
-  for(const [s,dir] of [[S[2*e],1],[S[2*e+1],-1]]){const co=Math.cos(s.th),si=Math.sin(s.th),a=s.a;
-    for(let i=0;i<=24;i++){const ly=dir*(-a+2*a*i/24),q=s.c*s.c*ly*ly,lz=s.c*ly*ly/(1+Math.sqrt(Math.max(0,1-q)));out.push([X(s.zv-ly*si+lz*co),Y(s.yv+ly*co+lz*si)])}}
-  return out;}
-function label(x,t,px,py,col,align){x.font='500 13px Inter,sans-serif';x.textAlign=align||'center';x.lineWidth=4;x.strokeStyle=BG;x.strokeText(t,px,py);x.fillStyle=col||INK;x.fillText(t,px,py)}
-/* ---------- hero ---------- */
-const heroC=document.getElementById('heroC');let hero=null;
-function heroSetup(){const [x,W,H]=ctxOf(heroC);const zmin=-14,zmax=ZF+3,ys=23,m=18;
-  const s=Math.min((W-2*m)/(zmax-zmin),(H-40)/(2*ys)),ox=(W-(zmax-zmin)*s)/2,X=z=>ox+(z-zmin)*s,Y=y=>H/2-14-y*s+12;
-  const bundles=[[0,''],[20,'20°'],[-14,'−14°']].map(([d,l])=>({d,l,rays:bundle(NOM,d,.55,9,ZF).map(r=>{const p=r.pts.map(([z,y])=>[X(z),Y(y)]);let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return {p,L}})}));
-  hero={x,W,H,X,Y,s,bundles};}
-function heroDraw(t){if(!hero)return;const {x,W,H,X,Y,s,bundles}=hero;x.clearRect(0,0,W,H);
-  x.strokeStyle='rgba(245,242,234,.14)';x.setLineDash([3,5]);x.beginPath();x.moveTo(X(-14),Y(0));x.lineTo(X(ZF+3),Y(0));x.stroke();x.setLineDash([]);
-  for(let e=0;e<3;e++){const p=elementPath(NOM.S,e,X,Y);x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();
-    const g=x.createLinearGradient(0,Y(10),0,Y(-10));g.addColorStop(0,'rgba(245,242,234,.16)');g.addColorStop(1,'rgba(245,242,234,.05)');x.fillStyle=g;x.fill();x.strokeStyle='rgba(245,242,234,.85)';x.lineWidth=1.2;x.stroke()}
-  x.strokeStyle='rgba(245,242,234,.7)';x.lineWidth=2;x.beginPath();x.moveTo(X(ZF),Y(21));x.lineTo(X(ZF),Y(-21));x.stroke();
-  for(const b of bundles)for(const r of b.rays){x.beginPath();r.p.forEach(([a,c],i)=>i?x.lineTo(a,c):x.moveTo(a,c));
-    x.strokeStyle='rgba(245,242,234,.28)';x.lineWidth=1;x.stroke();
-    if(!reduce){x.setLineDash([18,r.L]);x.lineDashOffset=-((t/9+b.d*3)%(r.L+18));x.strokeStyle=INK;x.lineWidth=2;x.stroke();x.setLineDash([])}}
-  for(const b of bundles){const e=b.rays[4].p.at(-1);const glow=reduce?1:.75+.25*Math.sin(t/400+b.d);
-    x.fillStyle=`rgba(217,178,95,${.25*glow})`;x.beginPath();x.arc(e[0],e[1],9,0,7);x.fill();x.fillStyle=GOLD;x.beginPath();x.arc(e[0],e[1],3.5,0,7);x.fill();
-    if(b.l)label(x,b.l,X(-13.5),b.rays[0].p[0][1]+(b.d>0?-8:18),INK,'left')}
-  const top=Y(10.6);label(x,'SK16',X(1.6),top,INK);label(x,'F2 · stop',X(9.8),Y(6.6),INK);label(x,'SK16',X(16.5),Y(9.8),INK);
-  label(x,'sensor',X(ZF),Y(-21)+18,GOLD);if(s>5)label(x,'focal length 50.0 mm · f/5',X(-14),H-6,'rgba(245,242,234,.7)','left');}
-let raf;function loop(t){heroDraw(t);if(!reduce)raf=requestAnimationFrame(loop)}
-const heroRO=new ResizeObserver(()=>{heroSetup();heroDraw(performance.now())});heroRO.observe(heroC);
-if(!reduce)raf=requestAnimationFrame(loop);
-/* ---------- briefs (lux_frontier/optical_batch.py, development-eight-v1) ---------- */
-const BRIEFS=[
- ['Label inspection','Bright, stopped-down label inspection over a narrow field',8,.25,60.9,.55,[[0,'sagittal',30,.60],[10,'sagittal',30,.45],[10,'tangential',30,.35]],'Narrow 10° half-field and f/8 favor depth of field; 30 lp/mm label contrast has a generous packaging allowance.'],
- ['Conveyor vision','General conveyor machine vision with moderate field coverage',5.6,.18,60.65,.55,[[0,'sagittal',30,.65],[16,'sagittal',30,.35],[16,'tangential',40,.20]],'A 16° half-field covers the belt; f/5.6 balances light and aberrations.'],
- ['Warehouse low light','Low-light warehouse navigation with moderate wide coverage',4.5,.18,60.7,.55,[[0,'sagittal',20,.55],[18,'sagittal',20,.30],[18,'tangential',30,.18]],'f/4.5 prioritizes throughput; lower 20/30 lp/mm contrast favors navigation over fine inspection.'],
- ['Daylight wide survey','Stopped-down daylight scene survey with wider coverage',8,.25,60.8,.55,[[0,'sagittal',30,.65],[22,'sagittal',30,.25],[22,'tangential',30,.20]],'A 22° half-field is the broadest case; f/8 trades illumination for coverage.'],
- ['Compact inspection','Compact housing for moderate-field industrial inspection',6.3,.20,60.15,.55,[[0,'sagittal',40,.55],[14,'sagittal',40,.30],[14,'tangential',40,.22]],'The 60.15 mm housing cap is an explicit packaging challenge.'],
- ['Fine barcode','High-contrast fine barcode inspection over a narrow field',5,.15,60.65,.55,[[0,'sagittal',60,.60],[12,'sagittal',60,.35],[12,'tangential',60,.30]],'60 lp/mm and stronger contrast represent finer markings.'],
- ['Robot wide detail','Robot scene imaging with central detail and broad peripheral coverage',5.6,.18,60.5,.55,[[0,'sagittal',30,.65],[12,'tangential',20,.40],[20,'sagittal',30,.35],[20,'tangential',60,.14]],'Combines navigation coverage with central object detail at f/5.6.'],
- ['Red alignment','Red-illuminated alignment camera in an industrial cell',6.3,.20,60.6,.65,[[0,'sagittal',30,.65],[16,'sagittal',30,.40],[16,'tangential',40,.25]],'A monochromatic 0.65 µm red source is traced explicitly.']];
-let briefI=1;
-/* ---------- small svg lens drawings ---------- */
-function lensSVG(sys,{w=120,h=70,col=INK,fillA=.12,sensor=null,rays=false,extra=''}={}){
-  const zmax=ZF+3,s=Math.min((w-8)/(zmax+3),(h-6)/22),X=z=>4+(z+3)*s,Y=y=>h/2-y*s;
-  let out='';for(let e=0;e<3;e++){const p=elementPath(sys.S,e,X,Y);out+=`<path d="M${p.map(q=>q.map(v=>v.toFixed(1)).join(' ')).join('L')}Z" fill="${col}" fill-opacity="${fillA}" stroke="${col}" stroke-width="1"/>`}
-  if(rays)for(const r of bundle(sys,0,.55,5,sensor??ZF))out+=`<polyline points="${r.pts.map(([z,y])=>X(z).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}" fill="none" stroke="${INK}" stroke-opacity=".35"/>`;
-  if(sensor!=null)out+=`<line x1="${X(sensor)}" x2="${X(sensor)}" y1="${Y(10)}" y2="${Y(-10)}" stroke="${GOLD}" stroke-width="1.5"/>`;
-  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${out}${extra}</svg>`;}
-function rng(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
-function variant(i){const R=rng(101+i*7);return build({dr:[0,1,2,3,4,5].map(()=>(R()-.5)*.5),dt:[0,1,2,3,4,5].map(()=>(R()-.5)*2),dec:[0,0,0],tilt:[0,0,0]})}
-const VARS=Array.from({length:8},(_,i)=>variant(i));
-/* ---------- stations ---------- */
-const STATIONS=[
- {n:'Brief',body:()=>{const b=BRIEFS[briefI];return `<div><h3>A camera brief sets the target</h3>
-   <p>Eight development briefs share a 50 mm focal-length family and a 0.90 yield target. Each one changes the f-number, the housing length, the wavelength and the contrast (MTF) the lens must hold across the field.</p>
-   <div class="chips">${BRIEFS.map((x,i)=>`<button class="chip" data-b="${i}" aria-pressed="${i===briefI}">${x[0]}</button>`).join('')}</div>
-   <p class="small">${b[7]}</p></div>
-   <div class="draw"><p style="margin-top:0"><b>${b[0]}</b> <span class="mute">· ${b[1]}</span></p>
-   <div class="spec"><div><b>50 ± 0.5</b><span>focal length, mm</span></div><div><b>f/${b[2]} ± ${b[3]}</b><span>f-number</span></div><div><b>≤ ${b[4]}</b><span>first surface to sensor, mm</span></div><div><b>${b[5]} µm</b><span>wavelength</span></div></div>
-   <table><thead><tr><th class="n">Field</th><th>Slice</th><th class="n">lp/mm</th><th class="n">Min MTF</th></tr></thead><tbody>${b[6].map(r=>`<tr><td class="n">${r[0]}°</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3].toFixed(2)}</td></tr>`).join('')}</tbody></table>
-   <p class="small" style="margin:12px 0 0">Minimum simulated yield 0.90 · minimum pupil throughput 0.65 · object at infinity</p></div>`}},
- {n:'Candidates',body:()=>`<div><h3>Starter lenses, measured in advance</h3>
-   <p>Each candidate is an air-spaced spherical doublet or triplet traced with Optiland. The model sees one line per candidate: element count, focal length, f-number, track length, minimum glass and air clearance, every required MTF and the pupil throughput.</p>
-   <p>The physics view adds the full prescription (glasses, signed radii, spacings, apertures, stop) and three probe changes. These show how focal length and MTF shift when the sensor moves 50 µm, the front radius grows 0.1%, or the front element decenters 10 µm.</p></div>
-   <div class="draw"><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">${VARS.map((v,i)=>`<div style="text-align:center;font-size:13px" class="${i===3?'':'mute'}">${lensSVG(v,{col:i===3?GOLD:INK,fillA:i===3?.22:.1})}Candidate ${i+1}</div>`).join('')}</div>
-   <p class="small" style="margin:12px 0 0">Shapes illustrative. Development tasks offer up to eight starters; the gold one is chosen in the next station.</p></div>`},
- {n:'Choice',body:()=>`<div><h3>The model's only action is one digit</h3>
-   <p>Qwen3.5-4B, with thinking disabled, must return a single JSON object. Every possible answer has the same token sequence except one digit, so the decision sits entirely in that token.</p>
-   <p class="mute">Baseline decoding: temperature 0, at most 128 tokens, one sample per brief. During GRPO the model samples a group of answers per brief.</p></div>
-   <div class="draw"><p class="small" style="margin-top:0">Prompt ending</p><pre>… Return only a JSON object with a single
-integer field named "starter_id".</pre><p class="small">Model output</p>
-   <div style="font:600 clamp(26px,4vw,38px) ui-monospace,Menlo,monospace;margin:6px 0 14px">{"starter_id":<span style="color:${GOLD};border-bottom:2px solid ${GOLD}">4</span>}</div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap">${[1,2,3,4,5,6,7,8].map(d=>`<span style="width:34px;height:34px;display:grid;place-items:center;border-radius:6px;border:1px solid ${d===4?GOLD:'var(--line)'};color:${d===4?GOLD:'var(--mute)'}">${d}</span>`).join('')}</div>
-   <p class="small" style="margin:12px 0 0">The eight digit tokens the answer can take</p></div>`},
- {n:'Refinement',body:()=>`<div><h3>A bounded optimizer polishes the choice</h3>
-   <p>The chosen starter is refined on its own with a fixed budget of objective trials (25 by default, including the initial lens). Each update stays inside fixed bounds.</p>
-   <table><tbody><tr><td>Sensor position</td><td class="n">± 0.50 mm</td></tr><tr><td>Each radius</td><td class="n">± 4%</td></tr><tr><td>Center thicknesses and air gaps</td><td class="n">± 12%</td></tr><tr><td>Glass, clear apertures, stop</td><td class="n">fixed</td></tr></tbody></table>
-   <p class="small" style="margin-top:12px">Physically invalid updates are rejected, so a poor starter can't be rescued by drastic changes.</p></div>
-   <div class="draw">${(()=>{let s='';for(const k of [-1,1]){const v=build({dr:[1,-1,1,-1,1,-1].map(q=>q*k*.04),dt:[1,1,1,1,1,1].map((q,i)=>k*.12*BASE[i].t),dec:[0,0,0],tilt:[0,0,0]});s+=lensSVG(v,{w:340,h:150,col:INK,fillA:0,sensor:ZF+k*.5}).replace('<svg','<svg style="position:absolute;inset:0;opacity:.35"')}
-     return `<div style="position:relative">${s}${lensSVG(NOM,{w:340,h:150,col:GOLD,fillA:.18,sensor:ZF,rays:true})}</div>`})()}
-   <p class="small" style="margin:12px 0 0">Gold: the starter. Faint outlines: the edges of its refinement box (radii ±4%, spacings ±12%, sensor ±0.5 mm).</p></div>`},
- {n:'Factory',body:()=>`<div><h3>Every refined lens is built again and again</h3>
-   <p>Manufacturing streams draw independent errors per surface, element, gap and axis. Radius and decenter use zero-mean normal distributions truncated at 3σ; thickness, gap and tilt are uniform. Both faces of an element move together about the front vertex.</p>
-   <p>Profiles with an adjustable sensor refocus each build within a fixed travel. Fidelity tiers require at least 8 builds (screen), 32 (investigation) or 100 (definitive).</p>
-   <p><a href="#factory">Run the simulator below</a></p></div>
-   <div class="draw">${(()=>{const R=rng(7);let s='';for(let i=0;i<7;i++){const e=build({dr:[0,1,2,3,4,5].map(()=>(R()-.5)*.12),dt:[0,1,2,3,4,5].map(()=>(R()-.5)*.6),dec:[0,1,2].map(()=>(R()-.5)*1.2),tilt:[0,1,2].map(()=>(R()-.5)*.08)});s+=lensSVG(e,{w:340,h:150,col:INK,fillA:.03}).replace('<svg','<svg style="position:absolute;inset:0;opacity:.5"')}
-     return `<div style="position:relative">${s}${lensSVG(NOM,{w:340,h:150,col:GOLD,fillA:0})}</div>`})()}
-   <p class="small" style="margin:12px 0 0">Seven builds overlaid with errors exaggerated. Gold: the design as drawn.</p></div>`},
- {n:'Reward',body:()=>`<div><h3>Yield becomes the reward</h3>
-   <p>If the refined lens meets every nominal requirement, the reward is <code>0.05 + 0.95 × yield</code>. A valid design with zero yield still earns 0.05.</p>
-   <p>If it fails nominally, it earns at most 0.04, scaled by how near it came (<code>near_miss × 0.04</code>), so an invalid design always ranks below any valid one. The episode passes when yield reaches the brief's target.</p>
-   <p class="mute">Grading is cached and dependency-free, and the same code is copied verbatim into Harbor exports.</p></div>
-   <div class="draw">${[['Nominal fail, near miss 0.6',.024],['Nominal pass, yield 0.00',.05],['Nominal pass, yield 0.64',.05+.95*.64],['Nominal pass, yield 0.98',.05+.95*.98]].map(([l,r])=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:15px"><span>${l}</span><b style="font-variant-numeric:tabular-nums">${r.toFixed(3)}</b></div><div class="meter"><i style="width:${r*100}%"></i></div>`).join('')}
-   <p class="small" style="margin:4px 0 0">Example rewards on a 0–1 scale</p></div>`}];
-let stI=0,auto=!reduce,timer;
-const route=document.getElementById('route'),panel=document.getElementById('panel');
-route.innerHTML=STATIONS.map((s,i)=>`<button class="stn" role="tab" id="st${i}" aria-selected="${i===0}"><i></i>${s.n}</button>`).join('');
-function show(i){stI=i;[...route.children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));panel.innerHTML=STATIONS[i].body()}
-route.addEventListener('click',e=>{const b=e.target.closest('.stn');if(!b)return;auto=false;clearInterval(timer);show([...route.children].indexOf(b))});
-route.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;auto=false;clearInterval(timer);const i=(stI+(e.key==='ArrowRight'?1:5))%6;show(i);route.children[i].focus()});
-panel.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;auto=false;clearInterval(timer);briefI=+b.dataset.b;show(0)});
-panel.addEventListener('pointerenter',()=>{auto=false;clearInterval(timer)});
-show(0);if(auto)timer=setInterval(()=>auto&&show((stI+1)%6),6000);
-/* ---------- factory ---------- */
-const PROFILES={'precision-fixed':{radius:.00018,thick:.003,gap:.003,dec:.002,tilt:.009,travel:0,inc:.01},
- 'standard-adjusted':{radius:.0007,thick:.01,gap:.008,dec:.007,tilt:.028,travel:.12,inc:.015},
- 'standard-fixed':{radius:.0007,thick:.01,gap:.008,dec:.007,tilt:.028,travel:0,inc:.015}};
-let prof='standard-fixed',seed=17,running=false;
-function gauss(R,s){for(;;){const u=R()||1e-9,v=R(),x=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);if(Math.abs(x)<=3)return x*s}}
-const uni=(R,b)=>(2*R()-1)*b;
-function sample(P,R){return {dr:[0,1,2,3,4,5].map(()=>gauss(R,P.radius)),dt:[0,1,2,3,4,5].map(i=>uni(R,i%2?P.gap:P.thick)),dec:[0,1,2].map(()=>gauss(R,P.dec)),tilt:[0,1,2].map(()=>uni(R,P.tilt)*Math.PI/180)}}
-function evalBuild(err,P){const sys=build(err);let z=ZF;
-  if(P.travel>0){const ax=bundle(sys,0,.55,15,sys.img);let bv=Infinity;for(let s=-P.travel;s<=P.travel+1e-9;s+=P.inc){const v=rms(spotAt(ax,ZF+s));if(v<bv){bv=v;z=ZF+s}}}
-  const fans=FIELDS.map(d=>{const b=bundle(sys,d,.55,15,z);return spotAt(b,z)});
-  const spots=fans.map(f=>f.length<12?Infinity:rms(f));return {sys,z,fans,spots,pass:spots.every((v,i)=>v<=LIMIT[i])}}
-const NOMFANS=FIELDS.map(d=>spotAt(bundle(NOM,d,.55,15,ZF),ZF));
-const profEl=document.getElementById('prof'),ptab=document.getElementById('ptab'),g64=document.getElementById('g64'),fansEl=document.getElementById('fans');
-fansEl.innerHTML=FIELDS.map((d,i)=>`<div><div class="fig"><canvas id="fan${i}" aria-label="Ray fan at ${d} degrees"></canvas></div><p class="small" style="margin:4px 0 0" id="fl${i}">${d}° field</p></div>`).join('');
-g64.innerHTML='<i></i>'.repeat(64);
-function renderProf(){profEl.innerHTML=Object.keys(PROFILES).map(k=>`<button aria-pressed="${k===prof}" data-p="${k}">${k}</button>`).join('');
-  const P=PROFILES[prof];ptab.innerHTML=`<tbody>${[['Radius σ',(P.radius*100).toFixed(3)+'%'],['Thickness / gap',`±${P.thick*1000} / ±${P.gap*1000} µm`],['Decenter σ',P.dec*1000+' µm'],['Tilt',`±${P.tilt}°`],['Refocus travel',P.travel?`±${P.travel} mm`:'none (sensor fixed)']].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}</tbody>`}
-profEl.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||running)return;prof=b.dataset.p;renderProf();runBuilds()});
-const buildC=document.getElementById('buildC');let lastBuild={sys:NOM,z:ZF,fans:NOMFANS,spots:NOMSPOT,pass:true};
-function drawBuild(b,errX){const [x,W,H]=ctxOf(buildC);const s=Math.min((W-20)/(ZF+18),(H-20)/26),ox=(W-(ZF+18)*s)/2,X=z=>ox+(z+14)*s,Y=y=>H/2-y*s;
-  x.clearRect(0,0,W,H);const sys=errX||NOM;
-  for(let e=0;e<3;e++){const p=elementPath(NOM.S,e,X,Y);x.beginPath();p.forEach(([a,c],i)=>i?x.lineTo(a,c):x.moveTo(a,c));x.closePath();x.setLineDash([3,4]);x.strokeStyle='rgba(245,242,234,.35)';x.stroke();x.setLineDash([])}
-  for(let e=0;e<3;e++){const p=elementPath(sys.S,e,X,Y);x.beginPath();p.forEach(([a,c],i)=>i?x.lineTo(a,c):x.moveTo(a,c));x.closePath();x.fillStyle='rgba(245,242,234,.1)';x.fill();x.strokeStyle=b.pass?GOLD:INK;x.lineWidth=1.3;x.stroke()}
-  for(const r of bundle(sys,0,.55,7,b.z)){x.beginPath();r.pts.forEach(([z,y],i)=>i?x.lineTo(X(z),Y(y)):x.moveTo(X(z),Y(y)));x.strokeStyle='rgba(245,242,234,.3)';x.lineWidth=1;x.stroke()}
-  x.strokeStyle=GOLD;x.lineWidth=2;x.beginPath();x.moveTo(X(b.z),Y(11));x.lineTo(X(b.z),Y(-11));x.stroke();
-  label(x,b.pass?'passes':'fails',X(b.z)-8,Y(11)+4,b.pass?GOLD:INK,'right');
-  FIELDS.forEach((d,i)=>{const cv=document.getElementById('fan'+i);const [c,w,h]=ctxOf(cv);c.clearRect(0,0,w,h);const sc=(h/2-14)/.06;
-    const mid=f=>{const m=f.find(q=>Math.abs(q.p)<1e-6);return m?m.y:f.reduce((a,q)=>a+q.y,0)/f.length};
-    c.strokeStyle='rgba(245,242,234,.18)';c.beginPath();c.moveTo(8,h/2);c.lineTo(w-8,h/2);c.moveTo(w/2,8);c.lineTo(w/2,h-8);c.stroke();
-    for(const [f,dash,col] of [[NOMFANS[i],[3,4],'rgba(245,242,234,.5)'],[b.fans[i],[],b.spots[i]<=LIMIT[i]?GOLD:INK]]){if(!f.length)continue;const m=mid(f);c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=dash.length?1:1.8;c.beginPath();
-      f.forEach((q,j)=>{const px=w/2+q.p*(w/2-12),py=h/2-Math.max(-1,Math.min(1,(q.y-m)/.06))*(h/2-14);j?c.lineTo(px,py):c.moveTo(px,py)});c.stroke();c.setLineDash([])}
-    document.getElementById('fl'+i).textContent=`${d}° · RMS ${isFinite(b.spots[i])?(b.spots[i]*1000).toFixed(1):'–'} µm (limit ${(LIMIT[i]*1000).toFixed(1)})`;})}
-const buildRO=new ResizeObserver(()=>drawBuild(lastBuild,lastBuild.big));buildRO.observe(buildC);
-function scaleErr(e,k){return {dr:e.dr.map(v=>v*k),dt:e.dt.map(v=>v*k),dec:e.dec.map(v=>v*k),tilt:e.tilt.map(v=>v*k)}}
-function runBuilds(){if(running)return;running=true;const P=PROFILES[prof],R=rng(seed++*7919);let i=0,pass=0;const cells=[...g64.children];cells.forEach(c=>c.className='');
-  document.getElementById('run').disabled=true;
-  const step=()=>{const n=reduce?64:2;for(let k=0;k<n&&i<64;k++,i++){const err=sample(P,R),b=evalBuild(err,P);if(b.pass)pass++;cells[i].className=b.pass?'p':'f';b.big=build(scaleErr(err,150));lastBuild=b}
-    drawBuild(lastBuild,lastBuild.big);const y=pass/i;
-    document.getElementById('yield').textContent=y.toFixed(2);document.getElementById('ycount').textContent=`yield · ${pass} of ${i} builds pass`;
-    document.getElementById('ymeter').style.width=y*100+'%';document.getElementById('rew').textContent=(.05+.95*y).toFixed(3);
-    document.getElementById('rnote').textContent=y>=.9?'meets the 0.90 yield target':'below the 0.90 yield target';
-    if(i<64)setTimeout(step,45);else{running=false;document.getElementById('run').disabled=false}};step()}
-document.getElementById('run').addEventListener('click',runBuilds);
-renderProf();runBuilds();
-/* ---------- GRPO group ---------- */
-const SAMPLES=[[4,.98],[4,.98],[2,.64],[7,null],[4,.98],[1,0],[2,.64],[5,null]];
-const NEAR={7:.6,5:.25};const rw=SAMPLES.map(([d,y])=>y==null?NEAR[d]*.04:.05+.95*y),mean=rw.reduce((a,b)=>a+b)/rw.length,amax=Math.max(...rw.map(r=>Math.abs(r-mean)));
-document.getElementById('grpo').innerHTML=`<span class="h">Answer</span><span class="h r">Yield</span><span class="h">Reward</span><span class="h">Advantage (reward − group mean ${mean.toFixed(3)})</span>`+
- SAMPLES.map(([d,y],i)=>{const a=rw[i]-mean,wd=Math.abs(a)/amax*50;return `<code style="white-space:nowrap">{"starter_id":${d}}</code><span class="r mute">${y==null?'nominal fail':y.toFixed(2)}</span><b style="font-variant-numeric:tabular-nums">${rw[i].toFixed(3)}</b><div class="adv"><i style="${a>=0?`left:50%;background:${GOLD}`:`right:50%;border:1px solid ${INK}`};width:${wd}%"></i></div>`}).join('');
-/* ---------- repo map ---------- */
-const MODS=[['lux_frontier/contracts.py','Pydantic contracts: brief, candidate, nominal metrics, submission, grader result'],
- ['lux_frontier/prompting.py, v2/benchmark.py','What the model sees: brief, tolerance profile and candidate lines'],
- ['lux_frontier/optical_engine.py, v2/optics.py','Optiland lens builds, error injection, MTF, pupil throughput, clearance checks'],
- ['lux_frontier/v2/manufacturing.py','Independent paired build streams and yield uncertainty'],
- ['lux_frontier/v2/grading.py','Cached, dependency-free grading and the reward rule'],
- ['lux_frontier/v2/rl.py, tinker_backend.py','Bounded Tinker GRPO runs with group-centered, completion-only advantages'],
- ['lux_frontier/v2/browser_replay.py','Compact replay assets from frozen tasks and ray-trace records'],
- ['research/v31/','Mechanism-targeted curriculum, frozen rosters, paired statistics, remote execution gate']];
-document.getElementById('mods').innerHTML=MODS.map(([a,b])=>`<tr><td><code>${a}</code></td><td>${b}</td></tr>`).join('');
-document.getElementById('cp').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('cmds').textContent);e.target.textContent='Copied'}catch{e.target.textContent='Select and copy'}setTimeout(()=>e.target.textContent='Copy',1600)});
-}
-</script>
+<h3>Mechanisms and sensitivity</h3>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Subset</th><th class="n">Base Qwen</th><th class="n">Nominal RL</th><th class="n">Manufacturing RL</th><th class="n">Gain vs nominal (pp)</th></tr></thead>
+  <tbody>
+    <tr><td>Representative subset (48 briefs)</td><td class="n">91.12%</td><td class="n">92.31%</td><td class="n">94.37%</td><td class="n">+2.06</td></tr>
+    <tr><td>Shape challenges</td><td class="n">79.10%</td><td class="n">85.39%</td><td class="n">87.15%</td><td class="n">+1.76</td></tr>
+    <tr><td>Alignment challenges</td><td class="n">69.82%</td><td class="n">80.59%</td><td class="n">91.06%</td><td class="n">+10.47</td></tr>
+    <tr><td>Clearance-disagreement challenges</td><td class="n">41.94%</td><td class="n">44.13%</td><td class="n">37.07%</td><td class="n">−7.06</td></tr>
+    <tr><td>Profile-reversal challenges</td><td class="n">72.05%</td><td class="n">78.14%</td><td class="n">78.97%</td><td class="n">+0.83</td></tr>
+    <tr class="sub"><td>Shape, full stratum</td><td class="n">85.28%</td><td class="n">88.74%</td><td class="n">90.45%</td><td class="n">+1.71</td></tr>
+    <tr><td>Alignment, full stratum</td><td class="n">79.60%</td><td class="n">87.04%</td><td class="n">93.07%</td><td class="n">+6.03</td></tr>
+    <tr><td>Clearance disagreement, full stratum</td><td class="n">67.15%</td><td class="n">67.54%</td><td class="n">66.30%</td><td class="n">−1.24</td></tr>
+    <tr><td>Profile reversal, full stratum</td><td class="n">81.67%</td><td class="n">85.44%</td><td class="n">86.06%</td><td class="n">+0.62</td></tr>
+  </tbody>
+</table></div>
+<figure class="wide">
+  <div class="fig-body" id="ch-mech"></div>
+  <figcaption><b>Figure 7. Where the manufacturing-specific gain comes from (descriptive).</b> Diverging bars show manufacturing-aware minus nominal-only RL in percentage points of simulated yield; blue is a gain, red a loss. Alignment challenges improved most (+10.47 pp); clearance-disagreement challenges regressed (−7.06 pp; −1.24 pp over the full stratum). The bottom group repeats the overall comparison with each challenge stratum removed; all four stay positive. No subset intervals are reported, so none are drawn. Hover a bar for all three arms’ yields.</figcaption>
+</figure>
+<p>These subset results are descriptive. Sixteen parent effects were positive and eight negative (SD 4.23 pp). All four leave-one-challenge-stratum-out contrasts stayed positive: +1.77 without shape, +0.67 without alignment, +3.24 without disagreement and +1.73 without reversal. Coarser power-layout/stop grouping gave +2.24 points across 21 groups (95% CI [0.64, 4.02], p = 0.01324), a sensitivity check on the same observations. Systematic identification of the nominated profile-specific winner was not established: unrestricted winner selection was 9.90% for manufacturing-aware, 11.11% nominal-only and 11.63% base. There is no dedicated focus confirmation stratum.</p>
+
+<h3>Formatting, feasibility and selection</h3>
+<p>Unrestricted expected yield equals the product of probability of valid JSON, probability of feasibility given validity, and conditional yield among feasible replies. The table gives arithmetic contributions averaged over all six replacement orders; it is not causal mediation analysis.</p>
+<p class="eq">E[yield] = <i>P</i>(valid JSON) × <i>P</i>(feasible | valid) × E[yield | feasible]</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Contrast</th><th class="n">Formatting</th><th class="n">Feasibility given validity</th><th class="n">Yield among feasible</th><th class="n">Total (pp)</th></tr></thead>
+  <tbody>
+    <tr><td>Manufacturing vs nominal</td><td class="n">−0.09</td><td class="n">+0.56</td><td class="n">+1.31</td><td class="n">+1.78</td></tr>
+    <tr><td>Manufacturing vs base</td><td class="n">+3.79</td><td class="n">−0.86</td><td class="n">+2.61</td><td class="n">+5.54</td></tr>
+  </tbody>
+</table></div>
+<figure class="wide">
+  <div class="fig-body"><div class="chart-grid two">
+    <div><p class="chart-title">Manufacturing-aware vs nominal-only</p><p class="chart-sub">percentage points</p><div id="ch-dec-nom"></div></div>
+    <div><p class="chart-title">Manufacturing-aware vs untouched Qwen</p><p class="chart-sub">percentage points</p><div id="ch-dec-base"></div></div>
+  </div></div>
+  <figcaption><b>Figure 8. Arithmetic decomposition of the yield gain.</b> Each contrast splits into formatting (valid JSON), nominal feasibility given validity, and manufacturing selection (yield among feasible replies), averaged over the six replacement orders; the outlined bar is the total. Against untouched Qwen much of the gain is formatting (+3.79 pp); against the matched nominal-only arm, the more informative control, the largest share is yield among feasible replies (+1.31 pp). This is an arithmetic identity, not causal mediation analysis.</figcaption>
+</figure>
+<p>Forced-prefix feasible-conditional yield was 87.60% for base, 88.75% nominal and 89.97% manufacturing-aware (+1.22 points vs nominal). This corroborates a modest selection effect apart from syntax. The representative forced-prefix scores were near ceiling. The overall gain over base is partly formatting-related; the more informative control for manufacturing-specific learning is the matched nominal-only arm.</p>
+
+<h3>Engineering controls and legacy continuity</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Comparator on V3.1 confirmation</th><th class="n">Simulated yield</th><th class="n">Manufacturing-aware minus comparator</th></tr></thead>
+  <tbody>
+    <tr><td>Uniform random</td><td class="n">69.23%</td><td class="n">+14.74 pp</td></tr>
+    <tr><td>Maximum initial clearance</td><td class="n">65.80%</td><td class="n">+18.17 pp</td></tr>
+    <tr class="em"><td>Physics heuristic</td><td class="n">85.81%</td><td class="n">−1.84 pp</td></tr>
+    <tr><td>Same-draw best-candidate oracle</td><td class="n">98.49%</td><td class="n">−14.53 pp</td></tr>
+  </tbody>
+</table></div>
+<figure class="wide">
+  <div class="fig-body" id="ch-baselines"></div>
+  <figcaption><b>Figure 9. Model arms against engineering controls on the V3.1 confirmation panel.</b> Zero-based bars of unrestricted simulated yield, sorted. The deterministic physics heuristic (85.81%) scores 1.84 pp above manufacturing-aware RL (83.97%); the trained model has not matched it. The hatched oracle selects on the observed scoring draws, so it is an optimistic in-panel ceiling, not a deployable selector.</figcaption>
+</figure>
+<p>The deterministic heuristic combines normalized focal-length and f-number deviations, track/MTF/pupil penalties and initial sensitivity probes. Its superiority in this comparison is descriptive; the trained model has not established superiority over the heuristic or classical optical optimization. The same-draw oracle is optimistic because it selects on observed scoring outcomes.</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Legacy arm (24 development briefs)</th><th class="n">Historical yield</th><th class="n">Fresh yield</th><th class="n">Historical threshold pass</th><th class="n">Fresh threshold pass</th></tr></thead>
+  <tbody>
+    <tr><td>Untouched Qwen</td><td class="n">40.58%</td><td class="n">37.91%</td><td class="n">38.54%</td><td class="n">27.08%</td></tr>
+    <tr><td>Nominal-only RL</td><td class="n">47.67%</td><td class="n">45.05%</td><td class="n">45.83%</td><td class="n">31.51%</td></tr>
+    <tr><td>Manufacturing-aware RL</td><td class="n">48.38%</td><td class="n">45.75%</td><td class="n">48.18%</td><td class="n">32.55%</td></tr>
+  </tbody>
+</table></div>
+<p>The +0.71/+0.70-point lead over nominal on historical/fresh labels is modest. Across five legacy contrasts, feasible-conditional yields were 67.47/70.34/70.69% historically and 55.27/60.12/60.08% on fresh draws for base/nominal/manufacturing. The same predictions are rescored, so this comparison measures sensitivity to simulation draws. The legacy panel is exploratory and was not used to select V3.1’s checkpoint.</p>
+
+<h3>Results across earlier experiments</h3>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Version</th><th>Change tested</th><th>Historical finding</th></tr></thead>
+  <tbody>
+    <tr><td>V2.3</td><td>First matched pilot, six updates</td><td>Binary pass 20/48 both trained arms vs 21/48 base.</td></tr>
+    <tr><td>V2.4</td><td>Three training ancestries, six updates</td><td>Fixed-choice yield 48.79% vs 44.11% base.</td></tr>
+    <tr><td>V2.5</td><td>40 steps, yield/nominal/random reward</td><td>Fixed-choice 47.97/49.15/20.93% vs 44.11% base.</td></tr>
+    <tr><td>V2.6</td><td>143 briefs, 12 samples/group, hotter sampling</td><td>Yield 49.74% vs 49.76% nominal; optical arms stalled at 19 updates.</td></tr>
+    <tr><td>V2.7</td><td>Soft-target cross-entropy on digit</td><td>Diagnostic precursor, not the final RL method.</td></tr>
+    <tr><td>V2.8</td><td>Sampled digit GRPO with uniform exploration</td><td>Unrestricted 48.93% vs 40.58% base (+8.34 pp); +2.44 vs nominal.</td></tr>
+    <tr><td>V2.9</td><td>Extend matched recipe to 108 updates</td><td>At 36/72/108, unrestricted gains vs base +8.23/+7.74/+7.55 pp; vs nominal +1.52/+2.41/+2.94 pp.</td></tr>
+    <tr><td>V3.0</td><td>Certified tier bonus and clearance transfer panel</td><td>+15.18 pp fixed-choice feasible-conditional clearance gain vs nominal (p = 0.0078); fresh legacy unrestricted +2.33 vs nominal and +5.53 vs base.</td></tr>
+    <tr class="em"><td>V3.1</td><td>Diverse mechanisms, syntax loss, independent confirmation</td><td>+1.78 pp vs nominal and +5.54 pp vs base on the new panel; frozen update 32.</td></tr>
+  </tbody>
+</table></div>
+<p>Earlier legacy gains are not interchangeable with V3.1 confirmation yields; prompt representations, cohorts and scoring streams differ. The V3.0 challenge is narrow and does not establish broad capability. V2.8’s historical fixed-choice and unrestricted results also have distinct estimands.</p>
+
+<h3 id="rl-setup">RL setup (actual V3.1)</h3>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Base / initialization</td><td>Qwen/Qwen3.5-4B, non-thinking renderer, seed 17; rank-16 LoRA for both arms.</td></tr>
+    <tr><td>Optimizer</td><td>Adam, learning rate 2e-5, gradient norm clip 1.0.</td></tr>
+    <tr><td>Dose</td><td>64 updates × eight groups; 512 presentations per arm, 64 action draws per group.</td></tr>
+    <tr><td>Action and exploration</td><td>Forced spaced JSON prefix, eight legal digit probabilities normalized at T = 2; behavior μ = 0.6π<sub>old</sub> + 0.4U₈.</td></tr>
+    <tr><td>Advantage / loss</td><td>Reward minus mean of other 63 draws; no SD scaling. Loss = −mean[A<sub>i</sub> π<sub>θ</sub>(a<sub>i</sub>)/μ(a<sub>i</sub>)] + 0.025 KL(U₈‖π<sub>θ</sub>), one snapshot per update.</td></tr>
+    <tr><td>Nominal reward</td><td>1 for feasible; graded near miss capped at 0.5 otherwise.</td></tr>
+    <tr><td>Manufacturing bonus</td><td>min(0.45, 1.25 × certified gap) × (high-tier indicator − feasible high-tier fraction), applied only to feasible actions on verified tiers, manufacturing arm only.</td></tr>
+    <tr><td>Auxiliary syntax</td><td>Two rows/update, independently uniform teacher-forced digit; digit/prompt positions masked. Weight ≤0.1 and output-logit gradient norm bound ≤25% of GRPO norm; parameter-space bound not established.</td></tr>
+    <tr><td>Checkpoints</td><td>Optimizer recovery every eight updates; matched optimizer and sampler milestones 32/48/64; selected portable adapters at 32.</td></tr>
+    <tr><td>Primary inference</td><td>Unrestricted temperature 1, top-p 1, 64 tokens; 24 completions per order for confirmation; forced-prefix diagnostic.</td></tr>
+  </tbody>
+</table></div>
+<p>The nominal pass outranks any nominal failure even with the capped bonus. Cached labels supply RL rewards without ray tracing inside the remote update. Training is genuine sampled importance-corrected policy optimization on a constrained eight-action policy; the syntax term is auxiliary supervised formatting, not optical answer supervision. This differs from the older general-purpose <code>grading.py</code> continuous-yield contract and the illustrative website GRPO example.</p>
+
+<div class="eq" style="white-space:normal;line-height:1.9">
+  μ(a) = 0.6 π<sub>old</sub>(a) + 0.4 · ⅛ &nbsp;&nbsp;·&nbsp;&nbsp; a<sub>1</sub>, …, a<sub>64</sub> ~ μ<br>
+  A<sub>i</sub> = r(a<sub>i</sub>) − (1/63) Σ<sub>j≠i</sub> r(a<sub>j</sub>)<br>
+  ℒ(θ) = −(1/64) Σ<sub>i</sub> A<sub>i</sub> · π<sub>θ</sub>(a<sub>i</sub>) / μ(a<sub>i</sub>) + 0.025 · KL(U₈ ‖ π<sub>θ</sub>)
+</div>
+
+<div class="compare wide" style="max-width:var(--measure)">
+  <div><h5><span class="tag hist">historical</span>Continuous-yield grading (<code>lux-selection-v2.0</code>)</h5>
+    <p class="small" style="margin:0 0 6px">Used by the generic Harbor exporter, earlier experiments and the §i case study.</p>
+    <p class="eq" style="margin:0 0 6px;white-space:normal">invalid → 0<br>nominal fail → 0.04 × near-miss (≤ 0.5)<br>feasible → 0.05 + 0.95 × yield</p></div>
+  <div><h5><span class="tag meas">V3.1</span>Nominal-plus-tier optimization reward</h5>
+    <p class="small" style="margin:0 0 6px">Used to train both V3.1 arms; the bonus term only in the manufacturing-aware arm.</p>
+    <p class="eq" style="margin:0 0 6px;white-space:normal">r<sub>nom</sub> = 1 if feasible, else near-miss ≤ 0.5<br>+ min(0.45, 1.25 × gap) × (𝟙<sub>high</sub> − p<sub>high | feasible</sub>)<br>on verified tiers, feasible actions only</p></div>
+</div>
+
+<figure class="wide" id="grpo">
+  <p class="notice" style="margin-bottom:14px"><b>Illustrative values.</b> The candidate roles, policy probabilities, rewards and sampled draws in this figure are invented teaching values. The formulas are the actual V3.1 objective; the update is one illustrative step in logit space, whereas real training updates rank-16 LoRA weights with Adam (lr 2e-5, gradient clip 1.0).</p>
+  <div class="controls">
+    <div class="seg" id="grpo-arm" role="group" aria-label="Training arm"><button type="button" data-arm="man" aria-pressed="true">Manufacturing-aware arm</button><button type="button" data-arm="nom" aria-pressed="false">Nominal-only arm</button></div>
+    <button type="button" class="btn" id="grpo-resample">Resample 64 draws</button>
+  </div>
+  <div style="max-width:620px">
+    <div class="slider"><label for="gs-beta">Policy sharpness (toward ID 6)</label><input type="range" id="gs-beta" min="0" max="3" step="0.1" value="1.4"><output></output></div>
+    <div class="slider"><label for="gs-gap">Certified tier gap</label><input type="range" id="gs-gap" min="0.25" max="0.6" step="0.01" value="0.35"><output></output></div>
+    <div class="slider"><label for="gs-near">Near-miss score (infeasible)</label><input type="range" id="gs-near" min="0" max="0.5" step="0.01" value="0.3"><output></output></div>
+  </div>
+  <p class="chart-title" style="margin-top:10px">Candidate roles (illustrative; change any to alter the reward distribution)</p>
+  <div class="cand-ctl" id="grpo-cands"></div>
+  <div class="grpo-steps fig-body" style="margin-top:14px">
+    <div class="grpo-step"><div><h5>Candidate probabilities</h5><p>After the forced prefix <code>{"starter_id": </code>, the policy is the distribution π<sub>old</sub> over the eight legal digit tokens, normalized at T = 2.</p></div><div id="g1"></div></div>
+    <div class="grpo-step"><div><h5>Exploration mixture</h5><p>Actions are drawn from μ = 0.6 π<sub>old</sub> + 0.4 U₈, so every starter keeps at least 5% sampling probability even when the policy is confident.</p></div><div id="g2"></div></div>
+    <div class="grpo-step"><div><h5>A group of 64 sampled actions</h5><p>One prompt group draws 64 digits from μ. Each update has eight such groups.</p></div><div id="g3"></div></div>
+    <div class="grpo-step"><div><h5>Nominal reward + certified tier bonus</h5><p>Cached outcomes give r<sub>nom</sub> (1 if feasible, near-miss ≤ 0.5 otherwise). In the manufacturing-aware arm only, feasible actions on independently verified tiers gain or lose a bonus, centred on the feasible high-tier fraction.</p></div><div id="g4"></div></div>
+    <div class="grpo-step"><div><h5>Leave-one-out advantages</h5><p>A<sub>i</sub> = r<sub>i</sub> − mean of the other 63 rewards, with no standard-deviation scaling. Try the nominal-only arm: feasible starters tie, so manufacturing robustness carries no signal.</p></div><div id="g5"></div></div>
+    <div class="grpo-step"><div><h5>Importance correction</h5><p>Because actions come from μ, not π, each term is weighted by π<sub>θ</sub>(a)/μ(a); one snapshot is taken per update.</p></div><div id="g6"></div></div>
+    <div class="grpo-step"><div><h5>Policy update</h5><p>Minimizing ℒ (including 0.025 · KL(U₈ ‖ π<sub>θ</sub>)) moves probability toward actions with positive advantage. One illustrative gradient step is shown.</p></div><div id="g7"></div></div>
+  </div>
+  <h4>Auxiliary digit-masked syntax loss</h4>
+  <p>Two rows per update are teacher-forced with an independently uniform digit. Loss is applied only to the JSON formatting tokens; the prompt and the digit position are masked. It therefore teaches the output format, not which starter to choose. Weight ≤ 0.1, with the output-logit gradient norm bounded at ≤ 25% of the GRPO gradient norm (a parameter-space bound was not established).</p>
+  <div class="tok" aria-label="Token positions for the syntax loss"><span class="m">prompt …</span><span class="l">{"</span><span class="l">starter</span><span class="l">_id</span><span class="l">":</span><span class="l"> </span><span class="m">k</span><span class="l">}</span></div>
+  <p class="small"><span style="display:inline-block;width:12px;height:12px;background:var(--gold-wash);border:1px solid var(--ink);vertical-align:-1px"></span> loss applied (format tokens) &nbsp; <span style="display:inline-block;width:12px;height:12px;background:repeating-linear-gradient(135deg,var(--paper-2) 0 4px,var(--line-2) 4px 6px);border:1px solid var(--line);vertical-align:-1px"></span> masked (prompt and digit). Token boundaries are schematic.</p>
+  <figcaption><b>Figure 10. The V3.1 sampled GRPO objective, step by step.</b> Steps 1–7 follow one prompt group through the actual objective in the RL-setup table: policy probabilities, the 60/40 exploration mixture, 64 sampled digits, cached nominal rewards plus certified tier bonuses, leave-one-out advantages, importance ratios and the resulting change in policy. Sliders and role menus change the illustrative reward distribution so you can see how advantages respond. All values are illustrative; no training trajectory or curve is shown because none is reported beyond the window summaries below.</figcaption>
+</figure>
+
+<h3>Checkpoint selection and statistical method</h3>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Matched update</th><th class="n">Nominal calibration yield</th><th class="n">Manufacturing calibration yield</th><th class="n">Pooled calibration</th><th class="n">Manufacturing clearance conditional</th></tr></thead>
+  <tbody>
+    <tr class="em"><td><b>32 (selected)</b></td><td class="n">92.97%</td><td class="n">95.57%</td><td class="n"><b>94.27%</b></td><td class="n">97.76%</td></tr>
+    <tr><td>48</td><td class="n">83.33%</td><td class="n">95.57%</td><td class="n">89.45%</td><td class="n">98.23%</td></tr>
+    <tr><td>64</td><td class="n">87.18%</td><td class="n">76.00%</td><td class="n">81.59%</td><td class="n">96.97%</td></tr>
+  </tbody>
+</table></div>
+<figure class="wide">
+  <div class="fig-body">
+    <div class="legend" style="margin-bottom:8px"><span><i class="sq" style="background:var(--arm-nom)"></i>Nominal calibration</span><span><i class="sq" style="background:var(--arm-man)"></i>Manufacturing calibration</span><span><i class="sq" style="background:#5e5850"></i>Pooled calibration</span></div>
+    <div class="chart-grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+      <div><p class="chart-title">Calibration yield by matched update</p><p class="chart-sub">%, zero-based</p><div id="ch-ckpt"></div></div>
+      <div><p class="chart-title">Manufacturing-arm clearance conditional</p><p class="chart-sub">%, against the registered guard</p><div id="ch-clear"></div></div>
+    </div>
+  </div>
+  <figcaption><b>Figure 11. Common checkpoint selection on the separate calibration panel.</b> Left: calibration yield for each arm and pooled at matched updates 32, 48 and 64. Right: the manufacturing arm’s clearance-conditional yield on the historical clearance challenge, with the registered ≥96.4249% guard; all three doses pass. The rule chooses the earliest common dose within one point of the best mean calibration yield: update 32 (pooled 94.27%), fixed before independent confirmation. Only these three milestones were evaluated, so no curve is drawn between them.</figcaption>
+</figure>
+<p>The registered rule requires ≥96% calibration validity in both arms and ≥96.4249% manufacturing-arm clearance conditional yield, then chooses the earliest common dose within one point of the best mean calibration yield. All three doses met the guards, so update 32 was chosen before independent model confirmation. Later calibration deterioration despite stronger training-window scores is consistent with weaker held-out performance but does not establish its cause. Training pool composition differs between windows.</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Training window</th><th class="n">Nominal policy yield</th><th class="n">Manufacturing policy yield</th><th class="n">Manufacturing gradient L1 per group</th></tr></thead>
+  <tbody>
+    <tr><td>1–32</td><td class="n">74.01%</td><td class="n">75.76%</td><td class="n">0.02141</td></tr>
+    <tr><td>33–48</td><td class="n">76.55%</td><td class="n">77.29%</td><td class="n">0.02596</td></tr>
+    <tr><td>49–64</td><td class="n">77.17%</td><td class="n">80.52%</td><td class="n">0.02542</td></tr>
+  </tbody>
+</table></div>
+<p>The 24-lineage test flips paired lineage differences with 199,999 seeded Monte Carlo sign configurations and plus-one correction, assuming symmetry; the two-sided nominal comparison must be positive and pass 0.05 before testing against base. The interval uses 10,000 bootstrap replicates resampling parents within strata. Inference is across parent designs for the fixed selected model pair and does not capture variation across training seeds. The original reserved final plan instead has a binary pass endpoint and different inference; it remains blocked and must not be conflated with completed confirmation.</p>
+<p><strong>Reproduction.</strong> The <a href="https://github.com/yav-fi/lux-lens-4b/blob/aec4a8705ae399e3b2038ab11a7ba847cc304798/research/v31/SCIENTIFIC_READOUT.md">scientific readout</a> and <a href="https://github.com/yav-fi/lux-lens-4b/blob/aec4a8705ae399e3b2038ab11a7ba847cc304798/research/v31/REPRODUCTION.md">reproduction notes</a> describe the frozen inputs and recovery amendments. The selected portable adapters use pinned Qwen revision <code>851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a</code>. Both have 402 portable tensors checked bit-for-bit against the converted factors. The trained rank is 16; 24 fused Q/K/V projections are represented at rank 48 to preserve exact deltas and scale. Local compatibility verification is not proof of bitwise hosted inference reproducibility.</p>
+
+<!-- ================= i. Cooke case ================= -->
+<h2 id="cooke-case"><span class="sec">i</span>Deep dive: the Cooke robustness contrast</h2>
+<p>The historical training brief <code>train-cohort000-contrast-spec006-standard-adjusted</code> illustrates the problem: starter 6 has higher mean initial MTF (0.574 vs 0.529), but passed only 28 of 128 fresh simulated builds versus starter 4’s 108. The V2.2 logged optimizer smoke group chose starter 6 in all eight sampled replies. This example uses the earlier V2 grading contract and is not a newly sampled V3.1 trajectory. Whether this exact task is among the final selected 512 presentations should be verified from the frozen roster before describing it as a V3.1 training example.</p>
+
+<figure class="wide" id="cooke">
+  <div class="fig-body">
+    <div class="cooke">
+      <div>
+        <h4>Candidate 4 <span class="small">· golden reference</span></h4>
+        <div class="statrow"><div><div class="v">0.529</div><div class="k">initial mean target MTF</div></div><div><div class="v">108/128</div><div class="k">fresh simulated builds passed (84.4%)</div></div></div>
+        <div class="grid128" id="cooke-g4" role="img" aria-label="128 cells, 108 passing and 20 failing"></div>
+      </div>
+      <div>
+        <h4>Candidate 6 <span class="small">· sharper, fragile</span></h4>
+        <div class="statrow"><div><div class="v">0.574</div><div class="k">initial mean target MTF</div></div><div><div class="v">28/128</div><div class="k">fresh simulated builds passed (21.9%)</div></div></div>
+        <div class="grid128" id="cooke-g6" role="img" aria-label="128 cells, 28 passing and 100 failing"></div>
+      </div>
+    </div>
+    <div class="legend" style="margin:4px 0 14px"><span><i class="sq" style="background:var(--ink-2)"></i>passes for both starters (28)</span><span><i class="sq" style="background:var(--ink)"></i>passes for starter 4 only (80)</span><span><i class="sq" style="border:1px solid var(--neg);background:repeating-linear-gradient(135deg,transparent 0 2px,rgba(169,78,55,.35) 2px 3px)"></i>fails (starter 4: 20; starter 6: 100)</span></div>
+    <div class="chart-grid two">
+      <div><p class="chart-title">Initial optical sharpness</p><p class="chart-sub">mean target MTF, zero-based</p><div id="cooke-mtf"></div></div>
+      <div><p class="chart-title">Manufacturing robustness</p><p class="chart-sub">fresh build pass rate with Wilson 95% CI, zero-based</p><div id="cooke-yield"></div></div>
+    </div>
+  </div>
+  <figcaption><b>Figure 12. Sharper on paper, fragile in the factory</b> <span class="tag hist">historical V2 example</span>. Starter 6 begins with higher mean target MTF (0.574 vs 0.529) but passes 28 of 128 fresh paired simulated builds (Wilson 95% CI 15.6–29.8%), against 108 of 128 (77.1–89.7%) for starter 4. Each grid has 128 cells, one per paired build draw, at the same position in both grids. The pass counts are actual. Because all 80 discordant draws favour starter 4, the pairing counts follow from the report (28 both pass, 80 starter 4 only, 20 both fail). <span class="tag ill">illustrative arrangement</span>The order of cells is schematic: the original per-build pass-bit sequence is not reproduced here.</figcaption>
+</figure>
+
+<h3>i. Task description</h3>
+<p>The model receives a Cooke-triplet camera brief, the standard-adjusted profile and eight starters. It returns <code>{"starter_id": k}</code>. The environment looks up the bounded 25-trial refinement, nominal results and simulated build outcomes.</p>
+<h3>ii. Grading methodology</h3>
+<p>Under the historical <code>lux-selection-v2.0</code> continuous-yield contract:</p>
+<ol>
+  <li>Accept at most 4,096 bytes of strict JSON with exactly one integer field <code>starter_id</code>, no duplicate keys, and a known local ID. Invalid response earns zero.</li>
+  <li>Check cached refined-lens nominal feasibility. A failure receives 0.04 × its near-miss score (near-miss capped at 0.5).</li>
+  <li>For feasible picks, reward = 0.05 + 0.95 × fraction of passing builds on the requested phase. Binary success requires nominal feasibility and yield ≥62.5% for this brief.</li>
+</ol>
+<p>Both candidates are nominally feasible. The nominal-only reward gives both 1.0. Under the historical continuous-yield grading the choices differ; V3.1 applies its separate certified tier bonus only if the task passes its reward-tier qualification.</p>
+<h3>iii. Data and tools in the environment</h3>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Element</th><th>Rationale</th></tr></thead>
+  <tbody>
+    <tr><td>EFL/f-number tolerances, track, throughput and yield target</td><td>Define nominal and manufacturing requirements.</td></tr>
+    <tr><td>Field/wavelength/slice/frequency MTF table</td><td>Defines imaging quality; off-axis failures can expose fragility.</td></tr>
+    <tr><td>Fixed refinement bounds and 25 trials</td><td>Shows how much a near-miss starter can be improved.</td></tr>
+    <tr><td>Standard-adjusted profile</td><td>Radius σ 0.0007; thickness ±0.01 mm; gap ±0.008 mm; decenter σ 0.007 mm; tilt ±0.028°; refocus ±0.12 mm in 0.015 mm increments.</td></tr>
+    <tr><td>Initial metrics, glass/air clearance</td><td>Visible numerical cues to feasibility and manufacturing sensitivity.</td></tr>
+    <tr><td>Full prescription</td><td>Glass, signed radii, thickness/gap, apertures, stop provide structural information.</td></tr>
+    <tr><td>Sensitivity probes</td><td>Initial changes in MTF and EFL under standardized perturbations.</td></tr>
+    <tr><td>Hidden Optiland optimizer and simulator</td><td>Compute and cache the label; not exposed to the model or used as model tools.</td></tr>
+  </tbody>
+</table></div>
+<h3>iv. Golden reference trajectory (oracle reconstruction)</h3>
+<ol>
+  <li>Render the historical physics prompt for the frozen candidate order.</li>
+  <li>Reference action: <code>{"starter_id": 4}</code>. No model reasoning trace is available because the policy is non-thinking. The explanation that margins and sensitivity matter is an investigator annotation, not model-emitted reasoning.</li>
+  <li>Parse valid JSON and known ID; cached 25-trial refined starter passes nominal requirements.</li>
+  <li>Training-phase outcome is 8/8 builds passing; construction likewise 8/8.</li>
+  <li>Historical reward is 1.0; binary success.</li>
+</ol>
+<p>This is a grader-checked reference solution reconstructed from the original draft, not evidence of an actual recorded successful model completion. A logged, human-verified success trace from the final training or evaluation receipts should be substituted or appended before claiming that requirement is fulfilled.</p>
+<h3>v. Failure trajectory and analysis</h3>
+<ol>
+  <li>Render the same prompt in the V2.2 logged smoke group.</li>
+  <li>All eight sampled actions choose <code>{"starter_id": 6}</code>. Parse and nominal checks pass. Higher initial MTF is a plausible explanation for the bad choice, not observed model reasoning.</li>
+  <li>Training-phase builds: 1/8 pass; construction: 3/8 pass. Fresh paired builds: 28/128 (21.9%, Wilson 95% CI 15.6–29.8%) versus starter 4’s 108/128 (84.4%, 77.1–89.7%). All 80 discordant builds favor starter 4 (historical exact paired p = 1.65e-24). Most failures were off-axis MTF violations, according to the historical record.</li>
+  <li>Historical reward 0.16875; binary failure. Identical group rewards yield zero centered advantage, motivating the later explicit exploration mixture.</li>
+</ol>
+<h3>vi. Score breakdown</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Rubric item</th><th>Golden ID 4</th><th>Failure ID 6</th></tr></thead>
+  <tbody>
+    <tr><td>Valid JSON / known ID</td><td>Pass</td><td>Pass</td></tr>
+    <tr><td>Refined nominal requirements</td><td>Pass</td><td>Pass</td></tr>
+    <tr><td>Historical training-phase yield (8 draws)</td><td class="n" style="text-align:left">8/8 = 100%</td><td class="n" style="text-align:left">1/8 = 12.5%</td></tr>
+    <tr><td>Meets 62.5% target</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Historical continuous reward</td><td class="n" style="text-align:left">1.0</td><td class="n" style="text-align:left">0.16875</td></tr>
+    <tr><td>Regret vs best on this phase</td><td class="n" style="text-align:left">0</td><td class="n" style="text-align:left">0.83125</td></tr>
+  </tbody>
+</table></div>
+
+<!-- ================= j. Reflection ================= -->
+<h2 id="reflection"><span class="sec">j</span>Reflection</h2>
+<h3>Choice of capability</h3>
+<p><strong>What worked.</strong> Starter selection supports inexpensive discrete rollouts and verifiable optical labels. Matched reward arms exposed the difference between learning nominal feasibility and learning manufacturing robustness. V3.1 improved over untouched Qwen by 7.07% relative and over nominal-only RL by 2.17% relative on independent confirmation. The forced-prefix probe and arithmetic decomposition support a manufacturing-specific increment, although its magnitude is small and uncertainty remains.</p>
+<p><strong>What did not.</strong> The physics heuristic still scores 85.81% compared with 83.97% for the trained model. Alignment improves strongly but clearance disagreement regresses; nominated profile-specific winner recognition is not established. The simulator uses synthetic provisional tolerances, and the training forms cover a narrow optical domain. The benchmark does not establish the economic value of an LLM in a commercial optical workflow.</p>
+<h3>Choice of training and evaluation curricula</h3>
+<p>Earlier iterations revealed gradient starvation in unconstrained 8–12-sample groups and repeated use of the small legacy panel. The explicit uniform exploration mixture and tier reward preserved a live manufacturing gradient in every reward-bearing V3.1 group. The shared syntax objective improved format stability. Independent calibration and confirmation separate selection from evaluation, while lineage-level inference limits inflation from related cases. Mechanism qualification and extra CPU generation enabled the full 512-slot curriculum. The focus amendment reflects limited achievable verified signal rather than weakening physical thresholds. The reserved original final panel could not be located with its matching seal; this is a deliverable/provenance gap, not a failed independent V3.1 result.</p>
+<h3>How the outcome could have been better with the same budget and time</h3>
+<ol>
+  <li>Use the single-digit sampled GRPO objective and matched controls earlier; prioritize independent evaluation lineages over repeated development diagnostics.</li>
+  <li>Obtain optical-domain review of tolerance ranges, geometry and yield criteria before bulk simulation. Calibrate with real production evidence where available.</li>
+  <li>Build informative contrasts across error modes earlier, emphasizing tolerance-weighted cues and reversals. Refine rewards within verified tiers without replacing reliability with noisy single-draw rankings.</li>
+  <li>Preserve original final manifest/seal, complete Harbor packaging and curate inspectable trajectories throughout the work, rather than reconstructing deliverables at the end.</li>
+  <li>As future research, test deterministic or constrained candidate selection on a new frozen panel, profile-aware numerical features, and a model/heuristic hybrid. The aim is to surpass the physics heuristic while retaining manufacturing-aware learning, not to change the registered V3.1 result. Replicate across training seeds and independent physical designs.</li>
+</ol>
+<p class="notice"><b>Claim boundary.</b> Supported: simulated yield improvement on the registered synthetic panel for one frozen matched pair. Suggestive: transfer of alignment-related discrimination and selection beyond formatting. Unsupported: universal optical robustness, focus-specific transfer, systematic tolerance reversals, physical production yield, superiority over the physics heuristic, and repeatability across training seeds. Model training is complete; these are next steps rather than additional results.</p>
+
+<!-- ================= k. Spend ================= -->
+<h2 id="spend"><span class="sec">k</span>Spend analysis</h2>
+<p>The original draft itemizes application-accounted estimates and quotes; they are not a reconciled provider invoice. V3.1 completed at a recorded uncached token reservation of <strong>$37.01</strong> (not a verified billed amount), under its $60 cap. Cloud CPU generation ran and the VM was reported shut down after import; the last supplied estimate was $5.90 at 8:03 PM ET on Dec 4, not the final invoice. Earlier local-only CPU had no incremental cloud charge.</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Date</th><th>Item</th><th>Amount / status</th></tr></thead>
+  <tbody>
+    <tr><td>Nov 23–24</td><td>V1 optimizer attempt</td><td>$0.40 conservative estimate</td></tr>
+    <tr><td>Nov 24</td><td>V1 untouched baseline</td><td>Not logged</td></tr>
+    <tr><td>Nov 25–26</td><td>V2.2 exploration</td><td>$1.42 application accounting</td></tr>
+    <tr><td>Nov 26</td><td>V2.2 optimizer smoke + reserve</td><td>$0.31 application accounting</td></tr>
+    <tr><td>Nov 26</td><td>V2.3 untouched baseline</td><td>$0.11 application accounting</td></tr>
+    <tr><td>Nov 26</td><td>V2.3 matched pilot</td><td>$3.43 application accounting</td></tr>
+    <tr><td>Nov 26</td><td>V2.3 Cooke fixed-choice probe</td><td>$3.57 application accounting</td></tr>
+    <tr><td>Nov 26</td><td>V2.3 development fixed-choice probe</td><td>$5.27 application accounting</td></tr>
+    <tr><td>Nov 26</td><td>V2.4 matched arms and evaluation</td><td>$7.17 application accounting</td></tr>
+    <tr><td>Nov 29–30</td><td>V2.6 training tokens</td><td>$51.55 accounted estimate</td></tr>
+    <tr class="em"><td></td><td>Historical logged subtotal</td><td>$73.23 (includes estimates/reserves)</td></tr>
+    <tr><td>Nov 29</td><td>V2.5 matched run</td><td>$80.57 quote; cap $110.67; actual not reconciled</td></tr>
+    <tr><td>Nov 30</td><td>V2.6 evaluation</td><td>Not logged</td></tr>
+    <tr><td>Dec 1</td><td>V2.7 diagnostic</td><td>$3.60 quote; execution/spend not reconciled</td></tr>
+    <tr><td>Dec 1</td><td>V2.8 full development</td><td>$6.50 quote; actual not reconciled</td></tr>
+    <tr><td>Dec 1–2</td><td>V2.9 extended matched run</td><td>$11.22 projection; actual not reconciled</td></tr>
+    <tr><td>Dec 2–3</td><td>V3.0 matched run</td><td>~$6.50 estimate; $12 cap</td></tr>
+    <tr><td>Dec 4–5</td><td>V3.1 matched training</td><td>$7.21 uncached reservation component</td></tr>
+    <tr><td>Dec 4–5</td><td>V3.1 calibration and legacy/development</td><td>$5.42 uncached reservation component</td></tr>
+    <tr><td>Dec 5</td><td>V3.1 independent confirmation</td><td>$24.38 uncached reservation component</td></tr>
+    <tr class="em"><td></td><td>V3.1 token total</td><td><b>$37.01</b>; no repeated paid inference during recovery</td></tr>
+    <tr><td>Dec 4</td><td>Second CPU host</td><td>$5.90 interim estimate; $20 cap; final charge outstanding</td></tr>
+    <tr><td></td><td>Checkpoint storage</td><td>Free-tier count limit encountered in V2.9; actual billed storage not reconciled</td></tr>
+  </tbody>
+</table></div>
+<p>The pilot budget is $500, with the original planned allocation of $200 training, $100 simulation, $50 evaluation/storage and $150 reserve. Recorded reservations and estimates support planning within that envelope, but mixed accounting conventions and missing charges prevent an authoritative cumulative spend figure. Reconcile Tinker and GCP billing and any other charges before submission. No reserved final evaluation spend has been incurred according to the project record.</p>
+
+<!-- ================= l. External resources ================= -->
+<h2 id="resources"><span class="sec">l</span>External resources referenced</h2>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Resource</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://optiland.readthedocs.io/en/stable/api/api_wavefront.html">Optiland documentation</a></td><td>Ray tracing, MTF, Cooke and other references.</td></tr>
+    <tr><td><a href="https://tinker-docs.thinkingmachines.ai/tinker/losses/">Tinker loss functions</a>, <a href="https://tinker-docs.thinkingmachines.ai/tinker/losses/custom/">custom losses</a></td><td>Importance-corrected GRPO and diagnostic cross-entropy.</td></tr>
+    <tr><td><a href="https://tinker-docs.thinkingmachines.ai/tinker/models/models_and_pricing/">Tinker model pricing</a>, <a href="https://tinker-docs.thinkingmachines.ai/administration/checkpoint-storage-pricing/">storage</a>, <a href="https://tinker-docs.thinkingmachines.ai/tinker/howto/checkpoints/">checkpoints</a></td><td>Quotes, storage recovery, checkpoint preservation.</td></tr>
+    <tr><td><a href="https://tinker-docs.thinkingmachines.ai/cookbook/deployment/lora-adapter/">Tinker adapter deployment</a></td><td>Raw adapter export and portable conversion.</td></tr>
+    <tr><td><a href="https://github.com/harbor-framework/docs/blob/main/guides/creating-tasks.mdx">Harbor task guide</a></td><td>Task layout and verifier contract.</td></tr>
+    <tr><td><a href="https://optics.udjat.nl/achromats.html">Achromat Table 11</a>; <a href="https://telescope-optics.net/semiapo_and_apo_examples.htm">Telescope-optics Table 12</a></td><td>Published reference prescriptions.</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US2487873A/en">US2487873</a>; <a href="https://patents.justia.com/patent/4877318">US4877318</a></td><td>Herzberger–Hoadley and Beecher–Miles development references.</td></tr>
+    <tr><td><a href="https://www.edmundoptics.eu/products/services/zemax-catalog/">Edmund Optics Zemax catalog</a>; <a href="https://photonium.ai/research/the-photonium-patent-corpus/index.html">Photonium corpus</a></td><td>Surveyed further sources.</td></tr>
+    <tr><td><a href="https://cloud.google.com/products/compute/pricing/general-purpose?hl=en">GCP compute</a>, <a href="https://cloud.google.com/compute/disks-image-pricing">disk</a>, <a href="https://docs.cloud.google.com/iap/docs/using-tcp-forwarding">IAP</a></td><td>Second CPU host pricing and hardening.</td></tr>
+    <tr><td>Related work and market sources in <a href="#related">c</a>/<a href="#market">d</a></td><td>Positioning and illustrative market sizing.</td></tr>
+  </tbody>
+</table></div>
+
+<!-- ================= m. Tools ================= -->
+<h2 id="tools"><span class="sec">m</span>Tools, services and libraries</h2>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Category</th><th>Used</th></tr></thead>
+  <tbody>
+    <tr><td>Model and training</td><td>Qwen/Qwen3.5-4B; Tinker, Tinker Cookbook and non-thinking renderer (exact versions in uv.lock).</td></tr>
+    <tr><td>Optics</td><td>Optiland 0.6.3, NumPy 2, independent ABCD and Snell-law checker in <code>lux_frontier/v2/validation.py</code>.</td></tr>
+    <tr><td>Tokenizer and portable adapter</td><td>Transformers 5.12.1, PyTorch (pinned lock), PEFT 0.18.1, safetensors, pinned tokenizer/chat template.</td></tr>
+    <tr><td>Contracts and provenance</td><td>Pydantic 2, SHA-256 checked envelopes, deterministic seeds, source fingerprints.</td></tr>
+    <tr><td>Packaging / testing</td><td>Python 3.12 in release run, uv.lock, setuptools, pytest, Ruff, offline smoke checks.</td></tr>
+    <tr><td>Harbor</td><td>Task directory exporter, Python 3.12 slim Docker base.</td></tr>
+    <tr><td>Analysis and demonstration</td><td>Matplotlib, jq, local replay assets; <code>site/index.html</code> uses JavaScript, Canvas/SVG and a simplified independent 2D tracer.</td></tr>
+    <tr><td>Infrastructure</td><td>Mac and GCP CPU host for optical work, Tinker hosted training and inference, GitHub.</td></tr>
+    <tr><td>Statistics</td><td>Exact paired McNemar, Wilson intervals, BH screening, stratified cluster bootstrap, paired sign-flips, Holm for the original distinct final plan.</td></tr>
+  </tbody>
+</table></div>
+
+<!-- ================= n. System diagram ================= -->
+<h2 id="system"><span class="sec">n</span>System diagram</h2>
+<figure class="wide">
+  <div class="fig-body" id="arch"></div>
+  <div class="legend" style="margin-top:8px"><span style="color:var(--ink-2)"><i></i>data dependency</span><span style="color:var(--gold)"><i></i>selected checkpoint</span><span style="color:var(--pos)"><i class="dash"></i>independent confirmation (evaluation only)</span></div>
+  <figcaption><b>Figure 13. Actual V3.1 workflow</b> (Figure 1 in the technical report). The optical generation/refinement and scoring builds run before remote model training; the remote RL loop samples digits and uses cached rewards. Calibration selects the common checkpoint. Independent confirmation uses the selected frozen samplers, never choosing the checkpoint: its only arrow leads to evaluation. The browser walkthrough is illustrative and separate from the experiment. The generic Harbor verifier implements the historical grading contract; task packaging needs an explicit V3.1 reward mapping where appropriate. Permanent public links for the adapter exports and archive are still outstanding (§o).</figcaption>
+</figure>
+<details>
+  <summary>Original diagram source (Mermaid, from the report)</summary>
+<pre><code>flowchart TD
+    P["Optical task production · Mac + GCP CPU&lt;br/&gt;Source and audit parents · 8 starters per brief&lt;br/&gt;25-trial Optiland refinement · nominal checks&lt;br/&gt;Paired simulation draws · certify tiers · hash and freeze"]
+    T["Training roster&lt;br/&gt;512 presentations per arm&lt;br/&gt;244 verified reward-bearing groups"]
+    C["Calibration + clearance&lt;br/&gt;24 calibration briefs&lt;br/&gt;24 historical clearance pools"]
+    I["Independent confirmation&lt;br/&gt;96 briefs · 24 synthetic parents&lt;br/&gt;128 fresh scoring builds per feasible ID"]
+    N["Nominal-only RL&lt;br/&gt;64 updates · rank-16 LoRA&lt;br/&gt;64 digit draws/group + syntax loss"]
+    M["Manufacturing-aware RL&lt;br/&gt;Identical schedule and optimizer&lt;br/&gt;+ verified yield-tier bonus"]
+    S["Matched checkpoint selection&lt;br/&gt;Evaluate 32 / 48 / 64 on calibration + clearance&lt;br/&gt;Freeze common update 32"]
+    E["Three-arm independent evaluation&lt;br/&gt;Untouched Qwen + both selected adapters&lt;br/&gt;Unrestricted yield · forced-prefix diagnostic&lt;br/&gt;Paired lineage sign-flips · stratified bootstrap"]
+    A["Archive and report&lt;br/&gt;Portable adapters + hashes · receipts · frozen data&lt;br/&gt;Scientific readout · Harbor packaging / public release"]
+    P --&gt; T &amp; C &amp; I
+    T --&gt; N &amp; M
+    N --&gt; S
+    M --&gt; S
+    C --&gt; S
+    S --&gt; E
+    I --&gt; E
+    E --&gt; A</code></pre>
+  <p class="small"><em>V3.1 system diagram: frozen optical data, matched training, calibration selection, independent confirmation and archive.</em></p>
+</details>
+
+<!-- ================= o. Appendix ================= -->
+<h2 id="appendix"><span class="sec">o</span>Appendix</h2>
+<h3>Code and final artifact status</h3>
+<p>Repository: <a href="https://github.com/yav-fi/lux-lens-4b">github.com/yav-fi/lux-lens-4b</a>. Reviewed snapshot: <a href="https://github.com/yav-fi/lux-lens-4b/commit/095ddcc24be178b92467c4a8ddcc86fdebfef36f"><code>095ddcc</code></a>, including the scientific archive commit <a href="https://github.com/yav-fi/lux-lens-4b/commit/aec4a8705ae399e3b2038ab11a7ba847cc304798"><code>aec4a87</code></a> and new website. The original report’s snapshot <code>3b8640f</code> predates the results and website. The repository has an MIT license; root README still contains only the project name at the reviewed snapshot. All final deliverables should carry the appropriate licensing and permanent links.</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Artifact</th><th>Status / required next action</th></tr></thead>
+  <tbody>
+    <tr><td>Selected model</td><td>Both update-32 native and portable adapters archived locally. Publish permanent artifact links with checksums and pinned base revision.</td></tr>
+    <tr><td>Reproduction archive</td><td><code>outputs/v31/release/v31-update32-reproduction.tar</code> and <code>.sha256</code> described in repository. Reportedly verified from a clean extraction; public permalink not established.</td></tr>
+    <tr><td>Training / evaluation tasks ZIP</td><td>Export all required tasks with frozen prompt/scoring semantics and verify the bundle. No completed public ZIP established by reviewed repository.</td></tr>
+    <tr><td>Reproduction instructions</td><td><code>research/v31/REPRODUCTION.md</code>, protocol and source; add root README and permanent links. Full task-generation reproduction also needs additional local proposal/replay traces outside the closed-study archive.</td></tr>
+    <tr><td>Sample task evidence</td><td>Historical Cooke reference and failure example above; verify actual frozen roster membership and provide raw task and genuine logged success/failure traces.</td></tr>
+    <tr><td>Separate logbook PDF</td><td>Required separately. Appendix below is only a reconstructed research chronology, not the complete signed-off team logbook.</td></tr>
+    <tr><td>Original reserved final evaluation</td><td>Blocked pending authentic original seal and manifest. V3.1 independent confirmation is already complete.</td></tr>
+  </tbody>
+</table></div>
+<p>The closed archive preserves raw/portable adapters, frozen data, selected checkpoint identities, training journals, evaluation receipts, tokenizer and source. To reproduce the offline scientific readout using the actual archive in an empty workspace:</p>
+<pre><code>shasum -a 256 -c v31-update32-reproduction.tar.sha256
+tar -xf v31-update32-reproduction.tar
+uv sync --frozen --extra training
+env PYTHONPATH=. HF_HUB_OFFLINE=1 \
+  HF_HUB_CACHE=.cache/huggingface/hub \
+  MPLCONFIGDIR=.cache/matplotlib \
+  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  .venv/bin/python -B -m research.v31.release.readout</code></pre>
+<p>See <a href="https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/research/v31/REPRODUCTION.md">REPRODUCTION.md</a> for the distinct requirements of exact closed-study rescoring, full physics reconstruction and hosted re-training. The original freeze and export/report recovery amendments must be retained. This command verifies archived evidence; it does not launch paid training. Permanent download URLs and the actual task ZIP must be supplied before final release.</p>
+
+<h3>Reconstructed research chronology</h3>
+<p>This chronology retains the original draft’s historical entries and adds later milestones from project records and GitHub. It is not a substitute for a daily team logbook. Confirm individual contributions and days without activity with both team members.</p>
+<div class="table-wrap wide-t"><table>
+  <thead><tr><th>Date</th><th>Recorded milestone</th></tr></thead>
+  <tbody>
+    <tr><td>Nov 9</td><td>Public repository created with MIT license.</td></tr>
+    <tr><td>Nov 16</td><td>Team met to agree on responsibilities; typed JSON contract, fixture, validation, and Optiland Cooke smoke trace.</td></tr>
+    <tr><td>Nov 18</td><td>Collaborator reported computer logic-board failure, limiting work availability.</td></tr>
+    <tr><td>Nov 23–24</td><td>V1 training loop and optical benchmark; untouched baseline 2/8; no optimizer step on collapsed V1 attempt.</td></tr>
+    <tr><td>Nov 25–26</td><td>V2 single-starter contract; V2.1 curriculum; V2.2 exploration and optimizer smoke; V2.3/2.4 matched pilot and development evaluation.</td></tr>
+    <tr><td>Nov 29–30</td><td>V2.5 matched run; V2.6 143-brief roster and gradient diagnostics.</td></tr>
+    <tr><td>Dec 1–2</td><td>V2.7 diagnostic, V2.8 sampled GRPO and full evaluator; V2.9 extended run and storage recovery; V3.0 protocol and evaluation amendment.</td></tr>
+    <tr><td>Dec 3</td><td>V3.0 results; V3.1 mechanism-generation pilots and oracle diagnostics.</td></tr>
+    <tr><td>Dec 4</td><td>Focus amendment; cloud CPU parity and generation; 24-lineage confirmation frozen and scored; full 512-presentation curriculum frozen; matched run launched.</td></tr>
+    <tr><td>Dec 5</td><td>Completed both training arms and calibration; selected update 32; adapter export and report-only recovery; independent confirmation complete; scientific archive and readout prepared.</td></tr>
+    <tr><td>By Dec 8</td><td>Interactive educational site added in commit <code>095ddcc</code>; report reconciled to completed V3.1.</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Source and revision note.</strong> This version reconciles the supplied technical-report draft to the cited repository snapshot, preserving the original section sequence, historical examples, related-work survey and market assumptions. Final V3.1 numbers are from the committed scientific readout; local archive and spending claims are identified as recorded/reported rather than independently billed or rerun. No new training, simulation, or inference was conducted for this revision.</p>
+
+<footer class="foot">
+  <p>Lux Lens 4B · Capabilities Pilot Technical Report, revised Dec 8 2026 · <a href="https://github.com/yav-fi/lux-lens-4b">github.com/yav-fi/lux-lens-4b</a> · MIT license.</p>
+  <p>All experimental numbers on this page are transcribed from <code>TECHNICAL_REPORT.md</code>. Figures 1 and 4 run a simplified browser ray tracer, and Figure 10 uses invented teaching values; none of these is an experimental measurement. The research environment uses Optiland 0.6.3. This page runs entirely in the browser, with no API key, hosted inference or backend.</p>
+</footer>
+
+</article>
+</main>
+</div>
+
+<script src="assets/js/optics.js"></script>
+<script src="assets/js/toc.js"></script>
+<script src="assets/js/hero.js"></script>
+<script src="assets/js/pipeline.js"></script>
+<script src="assets/js/factory.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/grpo.js"></script>
+<script src="assets/js/cooke.js"></script>
+<script src="assets/js/arch.js"></script>
 </body>
 </html>
