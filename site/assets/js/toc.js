@@ -25,7 +25,7 @@
     ticking = false;
     const mark = window.innerHeight * 0.3; let cur = heads[0];
     for (const h of heads) { if (h.getBoundingClientRect().top <= mark) cur = h; else break; }
-    links.forEach(a => a.classList.remove('active'));
+    links.forEach(a => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
     const a = cur && links.get(cur.id);
     if (a) { a.classList.add('active'); a.setAttribute('aria-current', 'true'); }
   }

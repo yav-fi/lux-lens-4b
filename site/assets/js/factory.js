@@ -184,9 +184,9 @@
       ['Air-gap error', 'Spacing between elements changes (uniform ±).', `<g transform="translate(-18 0)">${lens(0, 0, 0, 6, 12, 1)}${lens(0, 0, 0, 6, 12)}</g><g transform="translate(18 0)">${lens(0, 0, 0, 6, 12, 1)}${lens(9, 0, 0, 6, 12)}</g><line x1="${cx - 4}" x2="${cx + 23}" y1="${cy + 28}" y2="${cy + 28}" stroke="#9a7428"/>`],
       ['Decenter', 'Element shifted off the optical axis (normal σ).', lens(0, 0, 0, 7, 14, 1) + lens(0, -6, 0, 7, 14)],
       ['Tilt', 'Element rotated about its front vertex (uniform ±).', lens(0, 0, 0, 7, 14, 1) + lens(0, 0, 9, 7, 14)],
-      ['Sensor refocus', 'Adjusted profiles move the sensor within a fixed travel and step to recover focus.', `${lens(-18, 0, 0, 7, 14)}<line x1="${cx + 30}" x2="${cx + 30}" y1="10" y2="56" stroke="#6f695f" stroke-dasharray="3 2"/><line x1="${cx + 40}" x2="${cx + 40}" y1="10" y2="56" stroke="#9a7428" stroke-width="2"/><path d="M${cx + 31} 60 L${cx + 39} 60" stroke="#9a7428" marker-end="url(#ah)"/>`]
+      ['Sensor refocus', 'Adjusted profiles move the sensor within a fixed travel and step to recover focus.', `${lens(-18, 0, 0, 7, 14)}<line x1="${cx + 30}" x2="${cx + 30}" y1="10" y2="56" stroke="#6f695f" stroke-dasharray="3 2"/><line x1="${cx + 40}" x2="${cx + 40}" y1="10" y2="56" stroke="#9a7428" stroke-width="2"/><path d="M${cx + 31} 60 L${cx + 39} 60" stroke="#9a7428" marker-end="url(#factory-focus-arrow)"/>`]
     ];
-    $('#fac-gloss').innerHTML = items.map(([t, d, g]) => `<div><svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#9a7428"/></marker></defs>${axis}${g}</svg><b>${t}</b>${d}</div>`).join('');
+    $('#fac-gloss').innerHTML = items.map(([t, d, g], i) => `<div><svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${i === items.length - 1 ? `<defs><marker id="factory-focus-arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#9a7428"/></marker></defs>` : ''}${axis}${g}</svg><b>${t}</b>${d}</div>`).join('');
   }
 
   $('#fac-grid').innerHTML = '<i></i>'.repeat(64);

@@ -1,6 +1,6 @@
 # Lux Lens 4B
 
-**Capabilities Pilot Technical Report | Revised Dec 8 2026**
+**Research Technical Report | Release preparation, Dec 10 2026**
 
 ## a. Abstract
 
@@ -144,13 +144,13 @@ Ablations separately remove radius/thickness, decenter/tilt, or gap errors, or r
 
 ### Harbor packaging
 
-The [V2 exporter](https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/lux_frontier/v2/artifacts.py) writes `instruction.md`, `task.toml`, a Python 3.12 slim Dockerfile, a copied `tests/grading.py`, hidden cached outcomes, `tests/test.sh` and an oracle `solution/solve.sh`. Earlier local verifier examples produced 0.940625 for a correct Beecher–Miles choice and zero for a malformed reply. The generic exporter grades the historical continuous-yield contract; V3.1 training uses the distinct nominal-plus-certified-tier reward described below. A release task bundle must clearly specify phase, prompt representation, hidden labels and reward semantics, and be checked against the final V3.1 task definitions. No completed 20+ environment release ZIP or full Docker/Harbor verification is established by the reviewed commit. Do not treat the exporter itself as proof of the required deliverable.
+The [V3.1 Harbor bundle](release/harbor/README.md) exports the complete frozen training schedule and independent confirmation panel. It preserves task IDs, training permutations, numerical tolerance profiles and cached grading data. The original V2 continuous-yield score remains available for training comparisons. V3.1 training uses nominal and certified-tier rewards, while confirmation uses raw simulated yield with zero for invalid or nominally infeasible selections.
 
 ### Throughput and interactive visualization
 
 The original V2.3 sweep generated 80 briefs in 899 wall-seconds on seven workers; historical 128- and 256-sample median measurement times were 0.311 and 0.508 CPU-seconds. V3.1 required targeted qualification and additional compute, so those earlier timings are not a universal cost estimate.
 
-Ava's [interactive site](https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/site/index.html) adds a live 2D meridional Snell-law ray trace of a Cooke triplet, a six-station episode walkthrough, tolerance controls and 64 illustrative browser builds, ray fans, and a reward/advantage visualization. It is an educational companion, not a reproduction of the research simulator. Its eight V1 development briefs use a 0.90 illustrative target; its browser factory uses an RMS spot-size proxy (1.25× nominal + 2 µm) rather than the real Optiland MTF and full feasibility checks. Its eight-sample GRPO example and continuous-yield reward illustrate older concepts; V3.1 uses 64 sampled digits, importance correction, certified tier bonuses and masked syntax loss. Browser-generated yields must never be presented as experimental measurements.
+Ava's [interactive site](site/index.html) shows a live meridional ray trace, a six-station episode walkthrough, illustrative tolerance draws and the V3.1 sampled GRPO objective. The site's factory visualization uses an RMS spot-size proxy. The archived study uses Optiland MTF and full feasibility checks.
 
 ## h. Final checkpoint performance, RL setup and statistics
 
@@ -421,9 +421,12 @@ flowchart TD
     N["Nominal-only RL<br/>64 updates · rank-16 LoRA<br/>64 digit draws/group + syntax loss"]
     M["Manufacturing-aware RL<br/>Identical schedule and optimizer<br/>+ verified yield-tier bonus"]
     S["Matched checkpoint selection<br/>Evaluate 32 / 48 / 64 on calibration + clearance<br/>Freeze common update 32"]
-    E["Three-arm independent evaluation<br/>Untouched Qwen + both selected adapters<br/>Unrestricted yield · forced-prefix diagnostic<br/>Paired lineage sign-flips · stratified bootstrap"]
+    E["Three-arm independent evaluation<br/>Untouched Qwen + both selected hosted samplers<br/>Unrestricted yield · forced-prefix diagnostic<br/>Paired lineage sign-flips · stratified bootstrap"]
     A["Archive and report<br/>Portable adapters + hashes · receipts · frozen data<br/>Scientific readout · Harbor packaging / public release"]
-    P --> T & C & I
+    P --> T
+    X["Portable export before confirmation<br/>Native hosted sampler IDs retained"]
+    S --> X
+    X --> A
     T --> N & M
     N --> S
     M --> S
@@ -435,38 +438,15 @@ flowchart TD
 
 *V3.1 system diagram: frozen optical data, matched training, calibration selection, independent confirmation and archive.*
 
-**Figure 1. Actual V3.1 workflow.** The optical generation/refinement and scoring builds run before remote model training; the remote RL loop samples digits and uses cached rewards. Calibration selects the common checkpoint. Independent confirmation uses the selected frozen samplers, never choosing the checkpoint. The browser walkthrough is illustrative and separate from the experiment. The generic Harbor verifier implements the historical grading contract; task packaging needs an explicit V3.1 reward mapping where appropriate.
+**Figure 1. Actual V3.1 workflow.** The optical generation/refinement and scoring builds run before remote model training; the remote RL loop samples digits and uses cached rewards. Calibration selects the common checkpoint. The selected sampler IDs were frozen and both portable adapters were exported before confirmation. Evaluation used the native hosted samplers. The browser walkthrough uses illustrative values. The Harbor bundle has explicit V3.1 training and confirmation grading modes.
 
 ## o. Appendix
 
-### Code and final artifact status
+### Release artifacts
 
-Repository: [github.com/yav-fi/lux-lens-4b](https://github.com/yav-fi/lux-lens-4b). Reviewed snapshot: [`095ddcc`](https://github.com/yav-fi/lux-lens-4b/commit/095ddcc24be178b92467c4a8ddcc86fdebfef36f), including the scientific archive commit [`aec4a87`](https://github.com/yav-fi/lux-lens-4b/commit/aec4a8705ae399e3b2038ab11a7ba847cc304798) and new website. The original report's snapshot `3b8640f` predates the results and website. The repository has an MIT license; root README still contains only the project name at the reviewed snapshot. All final deliverables should carry the appropriate licensing and permanent links.
+The [release inventory and publication instructions](release/PUBLISH.md) list the two update-32 adapters, closed-study archive, optical-generation companion and Harbor bundle. The Harbor package has 512 training profiles and 96 confirmation briefs. Its agent and verifier run in separate environments. The [recorded training trajectories](release/evidence/README.md) pair one feasible choice and one nominal failure from the same group.
 
-| Artifact | Status / required next action |
-|---|---|
-| Selected model | Both update-32 native and portable adapters archived locally. Publish permanent artifact links with checksums and pinned base revision. |
-| Reproduction archive | `outputs/v31/release/v31-update32-reproduction.tar` and `.sha256` described in repository. Reportedly verified from a clean extraction; public permalink not established. |
-| Training / evaluation tasks ZIP | Export all required tasks with frozen prompt/scoring semantics and verify the bundle. No completed public ZIP established by reviewed repository. |
-| Reproduction instructions | `research/v31/REPRODUCTION.md`, protocol and source; add root README and permanent links. Full task-generation reproduction also needs additional local proposal/replay traces outside the closed-study archive. |
-| Sample task evidence | Historical Cooke reference and failure example above; verify actual frozen roster membership and provide raw task and genuine logged success/failure traces. |
-| Separate logbook PDF | Required separately. Appendix below is only a reconstructed research chronology, not the complete signed-off team logbook. |
-| Original reserved final evaluation | Blocked pending authentic original seal and manifest. V3.1 independent confirmation is already complete. |
-
-The closed archive preserves raw/portable adapters, frozen data, selected checkpoint identities, training journals, evaluation receipts, tokenizer and source. To reproduce the offline scientific readout using the actual archive in an empty workspace:
-
-```sh
-shasum -a 256 -c v31-update32-reproduction.tar.sha256
-tar -xf v31-update32-reproduction.tar
-uv sync --frozen --extra training
-env PYTHONPATH=. HF_HUB_OFFLINE=1 \
-  HF_HUB_CACHE=.cache/huggingface/hub \
-  MPLCONFIGDIR=.cache/matplotlib \
-  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
-  .venv/bin/python -B -m research.v31.release.readout
-```
-
-See [REPRODUCTION.md](https://github.com/yav-fi/lux-lens-4b/blob/095ddcc24be178b92467c4a8ddcc86fdebfef36f/research/v31/REPRODUCTION.md) for the distinct requirements of exact closed-study rescoring, full physics reconstruction and hosted re-training. The original freeze and export/report recovery amendments must be retained. This command verifies archived evidence; it does not launch paid training. Permanent download URLs and the actual task ZIP must be supplied before final release.
+See the [root README](README.md) for offline replay from a clean extraction and [SETTINGS.md](SETTINGS.md) for the pinned configuration and seals.
 
 ### Reconstructed research chronology
 
