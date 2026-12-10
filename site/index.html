@@ -229,7 +229,7 @@
 </figure>
 
 <h3>Harbor packaging</h3>
-<p>The release Harbor bundle contains the 512 frozen training presentations and 96 independent confirmation briefs. The verifier runs separately from the agent. Training supports cached nominal-only, certified-tier and historical continuous-yield scoring. Confirmation scores raw simulated yield, with zero for invalid or nominally infeasible choices.</p>
+<p>The release Harbor bundle contains 680 environments. It includes 512 frozen training presentations, 24 calibration briefs, 24 legacy development briefs, 24 historical clearance diagnostics and 96 independent confirmation briefs. The verifier runs separately from the agent. Training supports cached nominal-only, certified-tier and historical continuous-yield scoring. Confirmation scores raw simulated yield, with zero for invalid or nominally infeasible choices.</p>
 
 <h3>Throughput and interactive visualization</h3>
 <p>The original V2.3 sweep generated 80 briefs in 899 wall-seconds on seven workers; historical 128- and 256-sample median measurement times were 0.311 and 0.508 CPU-seconds. V3.1 required targeted qualification and additional compute, so those earlier timings are not a universal cost estimate.</p>
@@ -649,7 +649,8 @@
 <h2 id="appendix"><span class="sec">o</span>Appendix</h2>
 <h3>Release artifacts</h3>
 <p>The <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/README.md">repository README</a> describes the pinned environment and offline commands. The <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/release/PUBLISH.md">release inventory</a> lists checksums and proposed hosting for the two update-32 adapters, the closed-study archive, the optical-generation companion, and the Harbor ZIP.</p>
-<p>The Harbor bundle provides 512 training profiles and 96 independent confirmation briefs. The <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/release/evidence/README.md">recorded training trajectories</a> document a successful choice and a nominal failure from the same sampled group. Both include the frozen prompt and raw evidence.</p>
+<p>The Harbor bundle provides 512 training profiles and 168 evaluation or diagnostic profiles. Only the 96 confirmation briefs form the independent evaluation panel. The <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/release/evidence/README.md">recorded training trajectories</a> document a successful choice and a nominal failure from the same sampled group. Both include the frozen prompt and raw evidence.</p>
+<p>Lux-owned adapters, original code, task environments, documentation and website use MIT. Upstream Qwen components retain Apache 2.0. See the <a href="https://github.com/yav-fi/lux-lens-4b/blob/main/THIRD_PARTY.md">third-party notices</a>.</p>
 <p>The original reserved final evaluation remains separate. Its historical seal and manifest were unavailable for the closed study.</p>
 
 <h3>Reconstructed research chronology</h3>
@@ -659,7 +660,6 @@
   <tbody>
     <tr><td>Nov 9</td><td>Public repository created with MIT license.</td></tr>
     <tr><td>Nov 16</td><td>Team met to agree on responsibilities; typed JSON contract, fixture, validation, and Optiland Cooke smoke trace.</td></tr>
-    <tr><td>Nov 18</td><td>Collaborator reported computer logic-board failure, limiting work availability.</td></tr>
     <tr><td>Nov 23–24</td><td>V1 training loop and optical benchmark; untouched baseline 2/8; no optimizer step on collapsed V1 attempt.</td></tr>
     <tr><td>Nov 25–26</td><td>V2 single-starter contract; V2.1 curriculum; V2.2 exploration and optimizer smoke; V2.3/2.4 matched pilot and development evaluation.</td></tr>
     <tr><td>Nov 29–30</td><td>V2.5 matched run; V2.6 143-brief roster and gradient diagnostics.</td></tr>

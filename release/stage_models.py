@@ -45,11 +45,23 @@ def main():
             raise ValueError("export receipt differs from release manifest")
         out = ROOT / "release" / "huggingface" / f"lux-lens-4b-{role}-v3.1"
         out.mkdir(parents=True, exist_ok=True)
-        for filename in (*receipt["files"], "receipt.json"):
+        for filename in receipt["files"]:
             shutil.copyfile(portable / filename, out / filename)
-        for filename in ("load_adapter.py", "requirements.txt", "LICENSE", "QWEN-NOTICE.md"):
+        for filename in (
+            "load_adapter.py",
+            "requirements.txt",
+            "LICENSE-APACHE-2.0",
+            "QWEN-NOTICE.md",
+        ):
             shutil.copyfile(ASSETS / filename, out / filename)
-        shutil.copyfile("LICENSE", out / "LICENSE-code")
+        shutil.copyfile("LICENSE", out / "LICENSE")
+        public_receipt = {
+            k: v
+            for k, v in receipt.items()
+            if k not in ("sampler", "optimizer", "external_checkpoint")
+        }
+        public_receipt["original_receipt_sha256"] = sha(portable / "receipt.json")
+        (out / "receipt.json").write_text(json.dumps(public_receipt, indent=2) + "\n")
         extra = (
             "Primary adapter with a certified manufacturing tier bonus."
             if arm == "yield"

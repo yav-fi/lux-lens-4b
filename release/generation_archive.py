@@ -48,6 +48,7 @@ def inventory():
             "outputs/v26/expanded/expanded-data.json",
             "outputs/v30/evidence.json",
             "outputs/v24/optical-screen.json",
+            "LICENSE",
             "release/GENERATION.md",
             "release/generation-selection.json",
         )

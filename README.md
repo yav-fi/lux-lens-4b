@@ -39,12 +39,12 @@ From an empty workspace, with the release assets in a separate download director
 ```sh
 downloads=/path/to/downloaded/release-assets
 source_tree=/path/to/lux-lens-4b-checkout
-(cd "$downloads" && shasum -a 256 -c v31-update32-reproduction.tar.sha256)
-tar -xf "$downloads/v31-update32-reproduction.tar"
+(cd "$downloads" && shasum -a 256 -c v31-update32-public-reproduction.tar.sha256)
+tar -xf "$downloads/v31-update32-public-reproduction.tar"
 cp -R "$source_tree/release" .
 cp "$source_tree/reproduce.sh" .
 uv sync --frozen --extra training --python 3.12
-./reproduce.sh offline "$downloads/adapter-freeze.json"
+./reproduce.sh offline "$downloads/public-reproduction-manifest.json"
 ```
 
 For local task-production replay, verify and unpack the generation companion into the same workspace and run `./reproduce.sh local`. To regenerate Harbor, use `./reproduce.sh harbor /path/to/v31-harbor.zip`. The research-era standalone readout remains available inside the archive. Optional hosted reproduction requires a fresh replay workspace, a Tinker account and explicit approval for the exact frozen hash. See the [reproduction notes](research/v31/REPRODUCTION.md) and [generation companion](release/GENERATION.md).
@@ -57,4 +57,4 @@ Install `torch==2.12.0`, `transformers==5.12.1` and `peft==0.18.1` in a model en
 python release/models/load_adapter.py /path/to/portable release/evidence/training-prompt.txt
 ```
 
-The loader pins the Qwen base revision and disables thinking. The primary artifact is manufacturing-aware and the nominal-only artifact is the matched control. The release ships adapter weights only. Repository code uses the [MIT license](LICENSE). The Qwen base and tokenizer use [Apache 2.0](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a). The staged model cards document the proposed model-artifact terms.
+The loader pins the Qwen base revision and disables thinking. The primary artifact is manufacturing-aware and the nominal-only artifact is the matched control. The release ships adapter weights only. The Lux-trained adapters, original code, task environments, documentation and website use the [MIT license](LICENSE). The upstream Qwen base, tokenizer and chat template retain Apache 2.0. See the [third-party notices](THIRD_PARTY.md).

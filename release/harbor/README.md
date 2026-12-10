@@ -1,18 +1,33 @@
 # Lux Lens 4B V3.1 Harbor tasks
 
-The ZIP contains 512 training presentations and 96 independent confirmation tasks. Each training profile occurs once in the frozen schedule, with one recorded update, slot, display order and ID permutation. Its 512 profile tasks span 388 physical pools, including 320 new pools (384 profile tasks) and 68 historical pools (128 profile tasks). Confirmation has 90 physical pools and 96 profile tasks, with 48 representative and 48 challenge briefs across 24 lineages. Each Harbor confirmation task uses the first of the two registered display orders. The manifest also records the second order and its prompt hash. The original archive preserves both orders, all completion seeds and the repeated samples. Calibration was used to select the checkpoint and is preserved in the reproduction archive.
+The bundle contains 680 environments from the frozen study. Pool counts are distinct within each cohort. Legacy profiles share physical pools across tolerance profiles.
 
-The frozen user message is followed by the Harbor file submission instruction. Training during the study supplied a JSON prefix, sampled among eight legal digits and optimized LoRA weights using a matched GRPO and syntax objective. Harbor accepts one JSON file from an agent and applies cached labels in a separate verifier container. It does not run the original optimizer, pay for inference, or carry out a new tolerance simulation. The public ZIP includes hidden tests and oracle solutions for researchers. Keep these and the manifest outside the agent context. Use Harbor with support for separate verifier environments.
+| Cohort | Environments | Physical pools | Role |
+|---|---:|---:|---|
+| `train` | 512 | 388 | One presentation per frozen training profile, with its scheduled ID and display permutations |
+| `calibration` | 24 | 24 | Common checkpoint selection, with 128 independent-of-training draws per feasible candidate |
+| `legacy` | 24 | 12 | Previously inspected historical development, with archived labels and fresh 32-draw rescoring |
+| `clearance` | 24 | 24 | Previously scored V3.0 historical clearance diagnostic used for V3.1 checkpoint selection |
+| `confirmation` | 96 | 90 | The registered independent confirmation, 48 representative and 48 challenge briefs across 24 lineages |
 
-| Mode | Applies to | Scoring |
+Each evaluation environment displays the first registered order. The second exact user message is retained in `tests/alternate-prompt.txt`. The manifest binds both user messages and their rendered token hashes. Candidate IDs are unchanged by display rotation. Training includes 320 new physical pools (384 profiles) and 68 historical pools (128 profiles). Each training profile appears once.
+
+Harbor appends a submission-file instruction to the frozen user message and grades it using the separate verifier image and cached labels. The original experiment used the hosted model, sampled fixed action groups in training, and used sampled or forced-prefix evaluation. Harbor provides no provider stop metadata and one file does not measure sampling variation, prompt-order effects, or lineage uncertainty. Keep the oracle, verifier cache and manifest out of agent context.
+
+| Scoring mode | Cohort | Scoring |
 |---|---|---|
-| `manufacturing-aware` (training default) | Training | Nominal reward plus certified centered tier bonus. Values can exceed 1 as in training. |
-| `nominal-only` | Training | 1 if feasible, near miss otherwise. |
-| `original-continuous` | Training | Historical V2 scalar reward, 0.05 + 0.95 × training-draw yield if feasible, 0.04 × near miss otherwise. |
-| `confirmation-yield` (evaluation default) | Confirmation | Fraction passing on 128 independent scoring draws if feasible, zero otherwise. The hidden labels retain the original `development` field name and include the scoring stream and pass bits. |
+| `manufacturing-aware` (default), `nominal-only` | Train | V3.1 nominal or nominal plus the certified centered tier bonus. The latter can exceed 1. |
+| `original-continuous` | Train | Historical V2 continuous scalar, 0.05 + 0.95 × training-draw yield if feasible, 0.04 × near miss otherwise. |
+| `calibration-yield` (default) | Calibration | Unrestricted raw simulated yield. The registered selection combines it with JSON validity. |
+| `json-validity`, `nominal-feasibility` | Calibration and legacy | Legal JSON ID or nominal feasibility indicator, respectively. |
+| `legacy-archived-yield` (default), `legacy-fresh-yield` | Legacy | Unrestricted raw simulated yield on the archived or fresh development stream. |
+| `legacy-archived-pass`, `legacy-fresh-pass` | Legacy | Frozen yield-threshold pass indicator on the respective development stream. |
+| `clearance-action` (default) | Clearance | Yield of one feasible selection. This single-action score is a Harbor adaptation of the historical diagnostic. |
+| `clearance-forced-conditional` | Clearance | Submit `{"forced_logps":[...]}` with eight finite log probabilities in numeric ID order. Returns the original expected yield conditional on a feasible digit. |
+| `confirmation-yield` (default) | Confirmation | Fraction of 128 independent scoring draws passing for a feasible choice. |
 
-Malformed, missing and unknown-ID submissions score zero. V3.1 nominal failures retain near-miss shaping in training. Confirmation failures score zero. A file has no provider stop reason, so the verifier applies the original JSON parser to the file content and cannot reconstruct provider termination metadata. The training oracle maximizes the default reward and confirmation oracle uses same-draw outcomes. Ties use the smallest displayed ID.
+Malformed, missing and unknown-ID submissions score zero. Raw yield and pass modes assign zero to nominal failures. Training retains nominal near-miss shaping. Each oracle maximizes the default cached score, using the smallest displayed ID in a tie.
 
-Run one smoke trial with Docker and a compatible Harbor version using `harbor trials start --path evaluation/<task-id> --agent oracle`. For direct local checks, set `LUX_SUBMISSION` and `LUX_VERIFIER_DIR` and invoke `sh tests/test.sh` from a task directory. The training verifier accepts `--mode nominal-only` or `--mode original-continuous` for direct comparisons. The manifest records task and pool identities, mappings, score modes, source hashes and member-file SHA-256 checksums.
+In a compatible Docker and Harbor installation, run `harbor trials start --path confirmation/<task-id> --agent oracle`. For a local shell check, set `LUX_SUBMISSION` and `LUX_VERIFIER_DIR` and run `sh tests/test.sh` from a task directory. Pass `--mode <mode>` to test another supported contract.
 
-Rebuild from an extracted closed-study archive with the release source overlaid and the pinned research environment installed. From that workspace run `./reproduce.sh harbor /path/to/v31-harbor.zip`. Public code is covered by the included MIT license.
+Rebuild with `./reproduce.sh harbor /path/to/v31-harbor.zip` from an extracted study archive with the release source and pinned environment. The ZIP includes the project MIT license. The missing original reserved final panel is outside this bundle.

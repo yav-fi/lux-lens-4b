@@ -1,5 +1,5 @@
 ---
-license: apache-2.0
+license: mit
 base_model: Qwen/Qwen3.5-4B
 base_model_relation: adapter
 library_name: peft
@@ -29,4 +29,4 @@ The panel is synthetic and deliberately balanced. Training used a single matched
 
 ## License and integrity
 
-Model files are staged with Apache 2.0 terms. The example loader is MIT licensed. This repository ships adapter weights only. The pinned [base checkpoint and tokenizer](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a) are a separate download. The original `receipt.json` records raw and portable hashes and historical provider checkpoint identifiers. Run `shasum -a 256 -c SHA256SUMS` to check this release directory.
+The original Lux adapter weights and accompanying project files are released under [MIT](LICENSE). Upstream Qwen components retain [Apache License 2.0](LICENSE-APACHE-2.0) and their [attribution](QWEN-NOTICE.md). This repository ships adapter weights only. Download the pinned [base checkpoint and tokenizer](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a) separately. The public `receipt.json` records the raw and portable hashes and binds to the original export receipt by SHA-256. Run `shasum -a 256 -c SHA256SUMS` to check the files.

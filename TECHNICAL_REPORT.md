@@ -144,13 +144,13 @@ Ablations separately remove radius/thickness, decenter/tilt, or gap errors, or r
 
 ### Harbor packaging
 
-The [V3.1 Harbor bundle](release/harbor/README.md) exports the complete frozen training schedule and independent confirmation panel. It preserves task IDs, training permutations, numerical tolerance profiles and cached grading data. The original V2 continuous-yield score remains available for training comparisons. V3.1 training uses nominal and certified-tier rewards, while confirmation uses raw simulated yield with zero for invalid or nominally infeasible selections.
+The [V3.1 Harbor bundle](release/harbor/README.md) exports 680 environments across the complete frozen training schedule, calibration, legacy development, historical clearance and independent confirmation. It preserves task IDs, training permutations, numerical tolerance profiles and cached grading data. The original V2 continuous-yield score remains available for training comparisons. V3.1 training uses nominal and certified-tier rewards, while confirmation uses raw simulated yield with zero for invalid or nominally infeasible selections.
 
 ### Throughput and interactive visualization
 
 The original V2.3 sweep generated 80 briefs in 899 wall-seconds on seven workers; historical 128- and 256-sample median measurement times were 0.311 and 0.508 CPU-seconds. V3.1 required targeted qualification and additional compute, so those earlier timings are not a universal cost estimate.
 
-Ava's [interactive site](site/index.html) shows a live meridional ray trace, a six-station episode walkthrough, illustrative tolerance draws and the V3.1 sampled GRPO objective. The site's factory visualization uses an RMS spot-size proxy. The archived study uses Optiland MTF and full feasibility checks.
+The [interactive site](site/index.html) shows a live meridional ray trace, a six-station episode walkthrough, illustrative tolerance draws and the V3.1 sampled GRPO objective. The site's factory visualization uses an RMS spot-size proxy. The archived study uses Optiland MTF and full feasibility checks.
 
 ## h. Final checkpoint performance, RL setup and statistics
 
@@ -444,7 +444,7 @@ flowchart TD
 
 ### Release artifacts
 
-The [release inventory and publication instructions](release/PUBLISH.md) list the two update-32 adapters, closed-study archive, optical-generation companion and Harbor bundle. The Harbor package has 512 training profiles and 96 confirmation briefs. Its agent and verifier run in separate environments. The [recorded training trajectories](release/evidence/README.md) pair one feasible choice and one nominal failure from the same group.
+The [release inventory and publication instructions](release/PUBLISH.md) list the two update-32 adapters, closed-study archive, optical-generation companion and Harbor bundle. The Harbor package has 512 training profiles, 24 calibration briefs, 24 legacy development briefs, 24 historical clearance diagnostics and 96 independent confirmation briefs. Its agent and verifier run in separate environments. The [recorded training trajectories](release/evidence/README.md) pair one feasible choice and one nominal failure from the same group.
 
 See the [root README](README.md) for offline replay from a clean extraction and [SETTINGS.md](SETTINGS.md) for the pinned configuration and seals.
 
@@ -456,7 +456,6 @@ This chronology retains the original draft's historical entries and adds later m
 |---|---|
 | Nov 9 | Public repository created with MIT license. |
 | Nov 16 | Team met to agree on responsibilities; typed JSON contract, fixture, validation, and Optiland Cooke smoke trace. |
-| Nov 18 | Collaborator reported computer logic-board failure, limiting work availability. |
 | Nov 23–24 | V1 training loop and optical benchmark; untouched baseline 2/8; no optimizer step on collapsed V1 attempt. |
 | Nov 25–26 | V2 single-starter contract; V2.1 curriculum; V2.2 exploration and optimizer smoke; V2.3/2.4 matched pilot and development evaluation. |
 | Nov 29–30 | V2.5 matched run; V2.6 143-brief roster and gradient diagnostics. |

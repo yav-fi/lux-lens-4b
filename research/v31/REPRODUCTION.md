@@ -8,7 +8,7 @@ The audit checked both raw-export key sets, dimensions, ranks, finite values, an
 
 ## Preserved archive
 
-[Release inventory and archive checksums](../../release/PUBLISH.md) · [Root verification commands](../../README.md#offline-verification). The original archive manifest is distributed as `adapter-freeze.json` alongside the tar.
+[Release inventory and archive checksums](../../release/PUBLISH.md) · [Root verification commands](../../README.md#offline-verification). The publication copy is distributed with `public-reproduction-manifest.json`. It preserves the frozen scientific files and includes third-party notices. The original tar and its `adapter-freeze.json` are retained privately.
 
 The archive carries the raw and portable files for both selected arms, original and recovery seals, all V3.1 training journals and completed evaluation receipts, frozen rosters and independent scoring, the dependencies for replaying both legacy draw views, the pinned tokenizer snapshot and source. It contains no credentials, signed links, reserved final results, or full base-model weights. The latter remain separately obtainable at the pinned public revision. Source files, material fingerprints in the prescriptions, and protocol hashes identify the optics implementation.
 
@@ -26,8 +26,8 @@ An external reader needs the following components for the distinct reproduction 
 To verify the archive, check its SHA-256 file in the same directory. Extract into an empty workspace. Install the pinned dependencies from `uv.lock` using `uv sync --frozen --extra training` and use the bundled cached tokenizer. The offline readout reconciles the recorded absolute source paths as relative paths in the extracted tree, verifying original hashes without rewriting the original freeze.
 
 ```sh
-shasum -a 256 -c v31-update32-reproduction.tar.sha256
-tar -xf v31-update32-reproduction.tar
+shasum -a 256 -c v31-update32-public-reproduction.tar.sha256
+tar -xf v31-update32-public-reproduction.tar
 uv sync --frozen --extra training
 env PYTHONPATH=. HF_HUB_OFFLINE=1 HF_HUB_CACHE=.cache/huggingface/hub \
   MPLCONFIGDIR=.cache/matplotlib OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
@@ -38,4 +38,4 @@ The offline readout independently recomputes unrestricted rates from actual resp
 
 ## Optional hosted replay
 
-Start from a second clean extraction and overlay the release scripts as described in the [root README](../../README.md#offline-verification). In that replay workspace, move `outputs/v31/remote` and `outputs/v31/permanent` to an unused directory outside the replay workspace to keep the historical receipts and exports intact. The hosted launcher requires both paths to be unused. After approval for the exact original plan hash and a Tinker account with the required access, the invocation is `./reproduce.sh hosted --authorize cb86d1e25b2a9a19b284e9ee067fe903fe6fbd4505651e05bb818c97e48f386f`. It uses the sealed schedule and provider-side base name and incurs training and sampling charges. A provider replay can differ from the recorded run. Offline and local modes use the sealed artifacts without contacting the hosted service.
+Start from a second clean extraction and overlay the release scripts as described in the [root README](../../README.md#offline-verification). In that replay workspace, move `outputs/v31/remote` and `outputs/v31/permanent` to an unused directory outside the replay workspace to keep the historical receipts and exports intact. The hosted launcher requires both paths to be unused for the first run. It marks the replay workspace so retries reuse the same dollar reservation ledger and completed receipts. The separate runner uses the recovered PEFT exporter and typed engineering report path. After approval for the exact original plan hash and a Tinker account with the required access, the invocation is `./reproduce.sh hosted --authorize cb86d1e25b2a9a19b284e9ee067fe903fe6fbd4505651e05bb818c97e48f386f`. It uses the sealed schedule and provider-side base name and incurs training and sampling charges. A provider replay can differ from the recorded run. Offline and local modes use the sealed artifacts without contacting the hosted service.

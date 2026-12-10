@@ -1,8 +1,10 @@
 """Export the sealed V3.1 training schedule and confirmation panel to Harbor."""
 
 import argparse
+import json
 import shlex
 from collections import Counter
+from copy import deepcopy
 from hashlib import file_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,13 +17,27 @@ from lux_frontier.v2 import grading
 from lux_frontier.v2.benchmark import write_json
 from release.harbor.verify import score
 from research.v30.experiment import rewards
-from research.v31 import evaluation, freeze, model
+from research.v31 import evaluation, model
 from research.v31.optics import ROOT, write_envelope
+from research.v31.release.readout import rebuilt_bundle
 
 ASSETS = Path(__file__).with_name("harbor")
 
 TRAIN = ("manufacturing-aware", "nominal-only", "original-continuous")
-EVAL = ("confirmation-yield",)
+COHORT_MODES = {
+    "train": TRAIN,
+    "calibration": ("calibration-yield", "json-validity", "nominal-feasibility"),
+    "legacy": (
+        "legacy-archived-yield",
+        "legacy-fresh-yield",
+        "legacy-archived-pass",
+        "legacy-fresh-pass",
+        "json-validity",
+        "nominal-feasibility",
+    ),
+    "clearance": ("clearance-action", "clearance-forced-conditional"),
+    "confirmation": ("confirmation-yield",),
+}
 DOCKER = "FROM python:3.12-slim\nWORKDIR /app\n"
 TASK = """version = "1.0"
 
@@ -71,7 +87,7 @@ class PromptCapture:
 def export_task(root, split, record, task, prompt, mapping, **metadata):
     original = record["task"]
     task_id = original["task_id"]
-    modes = TRAIN if split == "train" else EVAL
+    modes = COHORT_MODES[split]
     phase = "training" if split == "train" else "development"
     outcomes = {
         str(i): task["outcomes"][str(original_id)] for i, original_id in mapping.items()
@@ -87,7 +103,9 @@ def export_task(root, split, record, task, prompt, mapping, **metadata):
         "tier": metadata.pop("tier", None),
         "profile": task["profile"],
         "draw_record": metadata.pop("draw_record", None),
+        "fresh_outcomes": metadata.pop("fresh_outcomes", None),
     }
+    alternate_text = metadata.pop("alternate_text", None)
     ids = sorted(mapping)
     if split == "train":
         example = SimpleNamespace(task=original, original_ids=[mapping[i] for i in ids])
@@ -102,15 +120,34 @@ def export_task(root, split, record, task, prompt, mapping, **metadata):
             ],
         }
     else:
-        responses = [{"starter_id": mapping[i]} for i in ids]
-        expected = {
-            EVAL[0]: [
-                evaluation.score_row({"responses": [{**r, "error": None}]}, task)[
-                    "yield"
+        rows = [{"responses": [{"starter_id": mapping[i], "error": None}]} for i in ids]
+        archived = [evaluation.score_row(row, task) for row in rows]
+        expected = {modes[0]: [row["yield"] for row in archived]}
+        if "json-validity" in modes:
+            expected["json-validity"] = [row["validity"] for row in archived]
+            expected["nominal-feasibility"] = [row["nominal"] for row in archived]
+        if split == "legacy":
+            fresh = {**task, "outcomes": cache["fresh_outcomes"]}
+            rescored = [evaluation.score_row(row, fresh) for row in rows]
+            expected.update(
+                {
+                    "legacy-archived-pass": [row["pass"] for row in archived],
+                    "legacy-fresh-pass": [row["pass"] for row in rescored],
+                    "legacy-fresh-yield": [row["yield"] for row in rescored],
+                }
+            )
+        if split == "clearance":
+            for logps in metadata.pop("recorded_logps"):
+                want = evaluation.score_row({"forced_logps": logps}, task)[
+                    "forced_conditional"
                 ]
-                for r in responses
-            ]
-        }
+                got = score(
+                    cache,
+                    json.dumps({"forced_logps": logps}),
+                    "clearance-forced-conditional",
+                )
+                np.testing.assert_allclose(got, want, rtol=0, atol=1e-12)
+            assert score(cache, "{}", "clearance-forced-conditional") == 0
     for mode, values in expected.items():
         actual = [score(cache, grading.submit(i), mode) for i in ids]
         np.testing.assert_allclose(actual, values, rtol=0, atol=1e-12)
@@ -135,6 +172,8 @@ def export_task(root, split, record, task, prompt, mapping, **metadata):
         + shlex.quote(grading.submit(best))
         + ' > "$submission"\n',
     }
+    if alternate_text is not None:
+        files["tests/alternate-prompt.txt"] = alternate_text + "\n"
     for name, content in files.items():
         path = folder / name
         path.write_text(content, encoding="utf-8")
@@ -166,9 +205,10 @@ def export_task(root, split, record, task, prompt, mapping, **metadata):
 
 
 def export(root):
-    roster = grading.load_envelope(ROOT / "roster.json", "roster")
+    plan, roster, _, _, legacy, clearance, _, calibration, confirmation = (
+        rebuilt_bundle()
+    )
     scoring = grading.load_envelope(ROOT / "scoring.json", "scoring")
-    plan = grading.load_envelope(ROOT / "freeze.json", "plan")
     if (grading.digest(roster), grading.digest(scoring)) != (
         plan["roster"],
         plan["scoring"],
@@ -204,43 +244,99 @@ def export(root):
                     ],
                 )
             )
-    for scored, row in zip(
-        freeze.apply_scoring(roster, scoring, "confirmation"),
-        roster["confirmation"],
-        strict=True,
-    ):
-        task = scored["task"]
-        candidates = task["candidates"]
-        renderer.prompt(task, candidates[4:] + candidates[:4])
-        alternate = capture.text
-        renderer.prompt(task)
-        entries.append(
-            export_task(
-                root,
-                "evaluation",
-                row,
-                task,
-                capture.text,
-                {c["id"]: c["id"] for c in candidates},
-                stratum=row["stratum"],
-                lineage=row["lineage"],
-                representative=row["representative"],
-                display_order=[c["id"] for c in candidates],
-                alternate_order=[c["id"] for c in candidates[4:] + candidates[:4]],
-                alternate_prompt_sha256=grading.digest(alternate),
-                draw_record=scoring["outcomes"][task["task_id"]],
+    evidence_path = Path("outputs/v30/evidence.json")
+    evidence = grading.load_envelope(evidence_path, "evidence")
+    source_rows = {
+        split: {row["task"]["task_id"]: row for row in roster[split]}
+        for split in ("calibration", "confirmation")
+    }
+    clearance_logps = {}
+    for step in plan["steps"]:
+        for path in sorted(
+            (ROOT / "remote" / "evaluation" / f"clearance-{step}").glob("*.json")
+        ):
+            receipt = grading.load_envelope(path, "evaluation")
+            clearance_logps.setdefault(receipt["identity"]["task"], []).append(
+                receipt["result"]["forced_logps"]
             )
-        )
-    expected = Counter(train=512, evaluation=96)
+    for split, rows in (
+        ("calibration", calibration),
+        ("legacy", legacy),
+        ("clearance", clearance),
+        ("confirmation", confirmation),
+    ):
+        for base, alternate in zip(rows[::2], rows[1::2], strict=True):
+            task = base["task"]
+            task_id = task["task_id"]
+            if (base["order"], alternate["order"], alternate["task"]["task_id"]) != (
+                0,
+                4,
+                task_id,
+            ):
+                raise ValueError("unexpected frozen evaluation candidate order")
+            row = source_rows.get(split, {}).get(task_id, base)
+            historical = split in ("legacy", "clearance")
+            candidates = task["candidates"]
+            renderer.prompt(
+                task, candidates[4:] + candidates[:4], historical=historical
+            )
+            alternate_text = capture.text
+            renderer.prompt(task, historical=historical)
+            extras = {}
+            if split in ("calibration", "confirmation"):
+                extras["draw_record"] = scoring["outcomes"][task_id]
+            if split == "legacy":
+                draws = evidence["development_draws"][task_id]
+                fresh = deepcopy(task["outcomes"])
+                for candidate, bits in draws["passes"].items():
+                    fresh[candidate]["simulations"]["development"] = {
+                        "passed": sum(bits),
+                        "tested": len(bits),
+                    }
+                extras.update(fresh_outcomes=fresh, draw_record=draws)
+            if split == "clearance":
+                logps = clearance_logps[task_id]
+                if len(logps) != len(plan["steps"]) * 4:
+                    raise ValueError(f"incomplete clearance evidence for {task_id}")
+                extras["recorded_logps"] = logps
+            entries.append(
+                export_task(
+                    root,
+                    split,
+                    row,
+                    task,
+                    capture.text,
+                    {c["id"]: c["id"] for c in candidates},
+                    stratum=row["stratum"],
+                    lineage=row["lineage"],
+                    representative=row["representative"],
+                    display_order=[c["id"] for c in candidates],
+                    alternate_order=[c["id"] for c in candidates[4:] + candidates[:4]],
+                    alternate_prompt_sha256=grading.digest(alternate_text),
+                    alternate_text=alternate_text,
+                    prompt_tokens_sha256=grading.digest(base["prompt"]),
+                    alternate_prompt_tokens_sha256=grading.digest(alternate["prompt"]),
+                    **extras,
+                )
+            )
+    expected = Counter(
+        train=512, calibration=24, legacy=24, clearance=24, confirmation=96
+    )
     if Counter(e["split"] for e in entries) != expected:
         raise ValueError("unexpected frozen split size")
     write_json(
         root / "manifest.json",
         {
-            "schema": 1,
+            "schema": 2,
             "sources": {
-                p: checksum(ROOT / p)
-                for p in ("freeze.json", "roster.json", "scoring.json")
+                str(p): checksum(p)
+                for p in (
+                    ROOT / "freeze.json",
+                    ROOT / "roster.json",
+                    ROOT / "scoring.json",
+                    evidence_path,
+                    Path("outputs/v23/pilot/manifest.json"),
+                )
             },
             "freeze_sha256": grading.digest(plan),
             "counts": {
