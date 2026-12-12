@@ -1,8 +1,8 @@
 # Lux Lens 4B
 
-Lux studies whether a small language model can learn **manufacturing-aware optical starter selection**. Given a camera brief, a numerical tolerance profile and eight candidate lens prescriptions, Qwen3.5-4B selects one starter as JSON. A bounded 25-trial Optiland solver refines the design. Nominal checks and simulated tolerance draws grade the finished prescription.
+Lux Lens examines whether a small language model can learn **manufacturing-aware optical starter selection**. Given a camera brief, a numerical tolerance profile and eight candidate lens prescriptions, Qwen3.5-4B selects one starter as JSON. A bounded 25-trial Optiland solver refines the design. Nominal checks and simulated tolerance draws grade the finished prescription.
 
-**Canonical research publication:** [Lux Lens 4B](https://yavinfickel.com/work/lux-lens)
+**Research publication:** [Lux Lens 4B](https://yavinfickel.com/work/lux-lens)
 
 ## V3.1 results
 
@@ -14,7 +14,7 @@ The registered endpoint is unrestricted simulated manufacturing yield on an inde
 | Nominal-only GRPO | 82.19% | 99.89% |
 | Untouched Qwen3.5-4B | 78.43% | 95.23% |
 
-The manufacturing-aware arm gained **1.78 percentage points** over nominal-only (95% CI 0.56 to 3.08 pp, paired p = 0.04580) and **5.54 points** over untouched Qwen (95% CI 3.77 to 7.28 pp, paired p = 0.00052). Both adapters share the base, seed, curriculum, action mappings, optimizer and syntax loss. The manufacturing-aware arm alone receives a bonus that ranks feasible starters by certified yield tiers. See the [scientific readout](research/v31/SCIENTIFIC_READOUT.md) and [frozen protocol](research/v31/PROTOCOL.md).
+The manufacturing-aware arm gained **1.78 percentage points** over nominal-only (95% CI 0.56 to 3.08 pp, paired p = 0.04580) and **5.54 points** over untouched Qwen (95% CI 3.77 to 7.28 pp, paired p = 0.00052). Both adapters share the base, seed, curriculum, action mappings, optimizer and syntax loss. The manufacturing-aware arm alone receives a bonus that ranks feasible starters by certified yield tiers.
 
 The primary policy trailed the physical heuristic by 1.84 points and regressed on clearance-disagreement challenges. The panel is synthetic, the tolerance profiles are provisional, and one matched seed cannot establish retraining variance or real-world manufacturing performance. The original reserved evaluation was separate and remains unrun.
 
