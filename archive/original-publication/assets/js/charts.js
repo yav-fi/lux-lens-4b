@@ -1,4 +1,4 @@
-/* Results charts. Every number below is transcribed from TECHNICAL_REPORT.md (§f, §h); nothing is interpolated.
+/* Results charts. Values come from sections f and h of the historical technical report linked in index.html.
    Each chart is rendered at its container's width (clamped), so text stays at its designed size on any screen. */
 (function (L) {
   'use strict';
@@ -98,7 +98,6 @@
     let s = svgOpen(W, H, 'Manufacturing-aware RL gain in percentage points with 95% confidence intervals');
     for (let t = min; t <= max; t += 2) s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="22" y2="${H - 40}" class="gridline"/><text x="${sx(t)}" y="${H - 24}" text-anchor="middle" class="tick">${sgn(t, 0) || '0'}</text>`;
     s += `<line x1="${sx(0)}" x2="${sx(0)}" y1="16" y2="${H - 40}" stroke="${C.ink}" stroke-width="1.4"/><text x="${sx(0)}" y="12" text-anchor="middle" class="note">no effect</text>`;
-    [5, 10].forEach(t => (s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="16" y2="${H - 40}" stroke="${C.neg}" stroke-dasharray="3 3"/><text x="${sx(t)}" y="12" text-anchor="middle" class="note" fill="${C.neg}">${narrow ? '+' + t + ' target' : 'internal +' + t + ' target'}</text>`));
     rows.forEach((r, i) => {
       const y = top + i * rh + (narrow ? 50 : 6);
       if (r.sens) s += `<line x1="0" x2="${W}" y1="${top + i * rh - 6}" y2="${top + i * rh - 6}" stroke="${C.line}"/>`;

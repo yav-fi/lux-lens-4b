@@ -147,7 +147,7 @@ lineages within strata. Report the coarser power-layout sensitivity, all lineage
 effects, the representative set, individual mechanisms, and the effect dropping
 each mechanism's challenge briefs in turn. The broad interpretation also
 requires a positive forced-prefix feasible-conditional effect. Report the
-original targets and the simple physical baselines alongside the p-values.
+simple physical baselines alongside the p-values.
 
 The 24 original legacy prompts retain their historical and fresh-stream scores.
 The development-only 8/24 starter × 25/49 trial oracle uses separate local

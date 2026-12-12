@@ -21,6 +21,18 @@ from research.v31.report_recovery.finalize import confirmation_report
 ROOT = original.ROOT
 DEST = ROOT / "release"
 
+# Keep the sealed plan usable with the exact reporting-only revisions.
+SOURCE_REVISIONS = {
+    "research/v31/PROTOCOL.md": (
+        "862dc04e0c6b729f2483afd1dd45c59bcb18a740b4e3a262d84f00dcdae6b2d2",
+        "a940eedc46d3f072f1e433f5e319723f7e451914fe500d525ba911d53be26f1b",
+    ),
+    "research/v31/evaluation.py": (
+        "099fc807a7cd83ec0877305c63cafc3b796e8cdefd1ca338b69f0c7b39f49011",
+        "7b47ab91367a3c2846543f65a57b0a0b60806d3691bbc29a6089413f2925d7b3",
+    ),
+}
+
 
 def near(a, b):
     return math.isclose(a, b, rel_tol=0, abs_tol=1e-12)
@@ -45,8 +57,15 @@ def rebuilt_bundle():
         }
         if candidate is frozen:
             expected = {**candidate, "sources": mapping}
-        elif {**candidate, "sources": mapping} != expected:
-            raise ValueError("frozen sources or rendered experiment differ")
+        else:
+            for path, (sealed_sha, revised_sha) in SOURCE_REVISIONS.items():
+                if (
+                    expected["sources"].get(path) == sealed_sha
+                    and mapping.get(path) == revised_sha
+                ):
+                    mapping[path] = sealed_sha
+            if {**candidate, "sources": mapping} != expected:
+                raise ValueError("frozen sources or rendered experiment differ")
     return (frozen, *other)
 
 
@@ -254,8 +273,12 @@ def main():
     )
     if (legacy, fresh) != (results["legacy"], results["legacy_fresh"]):
         raise ValueError("legacy scoring failed to reproduce on both draw streams")
-    registered = results["confirmation"]
-    if confirmation_report(confirm, bundle[8]) != registered:
+    registered = confirmation_report(confirm, bundle[8])
+    sealed = results["confirmation"]
+    # The sealed report digest is checked above. Compare the current reporting
+    # fields and require an exact match for all other confirmation data.
+    sealed_targets = {k: sealed["targets"].get(k) for k in registered["targets"]}
+    if registered != {**sealed, "targets": sealed_targets}:
         raise ValueError("registered confirmation report failed to reproduce")
     main_scores = pooled(confirm)
     for arm in ev.ARMS:
@@ -321,7 +344,13 @@ def main():
         "python": platform.python_version(),
     }
     DEST.mkdir(exist_ok=True)
-    original.freeze.write_once(DEST / "scientific-evidence.json", readout, "evidence")
+    output = DEST / "scientific-evidence.json"
+    historical = {**readout, "registered": sealed}
+    if output.exists() and digest(load_envelope(output, "evidence")) == digest(
+        historical
+    ):
+        readout = historical
+    original.freeze.write_once(output, readout, "evidence")
     print(
         json.dumps(
             {

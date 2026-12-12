@@ -6,7 +6,7 @@ The corrections live on `prep`. Merge it into `main` through a pull request, the
 
 - GitHub Release `yav-fi/lux-lens-4b` at `v3.1-update32` for the Harbor ZIP, publication reproduction tar, generation companion, public manifest and SHA-256 sidecars. The archives fit the 2 GiB per-file limit. [GitHub release limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 - Published MIT adapters at the verified revisions. [Manufacturing-aware adapter](https://huggingface.co/yavin/lux-lens-4b-manufacturing-aware-v3.1/tree/71f2b8b1bdff0d7910e1eb35f1f52fc54d18e2b4) · [Nominal-only adapter](https://huggingface.co/yavin/lux-lens-4b-nominal-only-v3.1/tree/a47c9dc402d0a9d105926a5b3341ccb61fb3934e)
-- Optional Static Space `yavin/lux-lens-4b-publication` for the interactive report. [Static Space configuration](https://huggingface.co/docs/hub/en/spaces-sdks-static)
+- The canonical research publication is [Lux Lens 4B](https://yavinfickel.com/work/lux-lens). The [original interactive report](../archive/original-publication/) is preserved in the repository archive.
 
 The Harbor ZIP has 680 environments. Its 512 training, 24 calibration, 24 legacy development, 24 clearance diagnostic and 96 independent confirmation profiles span 388, 24, 12, 24 and 90 physical pools, respectively. The confirmation cohort measures the registered independent endpoint.
 
@@ -30,7 +30,7 @@ Run from the current checkout after approving the source and its retained histor
 ```sh
 git switch prep
 git fetch origin main prep
-git add -A -- README.md THIRD_PARTY.md TECHNICAL_REPORT.md release research site tests/test_v31_release.py
+git add -A -- README.md THIRD_PARTY.md archive release research tests/test_v31_release.py
 git diff --cached --check
 git diff --cached --stat
 git commit -m "Finalize Lux Lens V3.1 release licensing and reproducibility"
@@ -79,24 +79,6 @@ for arm in manufacturing-aware nominal-only; do
 done
 
 gh release edit "$tag" --repo yav-fi/lux-lens-4b --draft=false
-```
-
-Publish the optional site from the merged source.
-
-```sh
-site_stage=$(mktemp -d /tmp/lux-publication.XXXXXX)
-git archive "$merge_sha" site LICENSE | tar -xf - -C "$site_stage"
-cp -R "$site_stage/site/." "$site_stage/"
-cat > "$site_stage/README.md" <<'SPACE'
----
-title: Lux Lens 4B
-sdk: static
-app_file: index.html
-license: mit
----
-SPACE
-hf repos create yavin/lux-lens-4b-publication --repo-type space --space-sdk static --no-private
-hf upload yavin/lux-lens-4b-publication "$site_stage" . --repo-type space --exclude 'site/**'
 ```
 
 Use the GitHub release tag and the uploaded model commit revisions for public citations.

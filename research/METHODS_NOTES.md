@@ -1,0 +1,18 @@
+# Research methods notes
+
+These notes retain methodological details from the former root report. The frozen V3.1 methods, evidence and replay instructions are documented in the [protocol](v31/PROTOCOL.md), [scientific readout](v31/SCIENTIFIC_READOUT.md) and [reproduction notes](v31/REPRODUCTION.md).
+
+## Optical validation and generation
+
+- The historical report records focal-length agreement within 1.5 × 10⁻⁸ mm in independent paraxial ABCD and Snell-law checks of reference prescriptions. A historical 96-design convergence audit found stable nominal pass labels at 128 and 256 pupil samples. V3.1 rechecked retained nominal labels at 256. [Validation implementation](../lux_frontier/v2/validation.py) · [Historical optimizer audit](v23-log.md)
+- Initial prompt features include finite-difference probes for a 50 µm sensor shift, a 0.1% front-radius change and a 10 µm front-element decenter. The 25-trial refinement includes the initial lens and bounds sensor travel to ±0.50 mm, radii to ±4% and thicknesses and gaps to ±12%. It holds glass, aperture and stop fixed and rejects physically invalid updates. [Pinned optical settings](../SETTINGS.md)
+- The legacy development lineages are Gauss, Steinheil, TOA-type wide-gap ED, Herzberger–Hoadley, Beecher–Miles and Laikin telescope triplet. The independent V3.1 confirmation cohort used 24 audited synthetic parents and recorded 77,568 simulated builds across 96 briefs. The cloud CPU worker joined optical generation after a ten-proposal cross-platform parity check. [CPU worker record](v31/CPU_HOST.md) · [Generation replay inventory](../release/GENERATION.md)
+- The V2.3 sweep generated 80 briefs in 899 wall seconds with seven workers. Median fixed-prescription measurement times were 0.311 CPU seconds at 128 pupil samples and 0.508 at 256. V3.1 added mechanism-specific qualification. [V2.3 audit and timings](v23-log.md)
+
+## Historical Cooke grading example
+
+The V2.2 smoke group for `train-cohort000-contrast-spec006-standard-adjusted` used a Cooke triplet brief and eight candidates. The standard-adjusted profile specifies radius σ 0.0007, thickness ±0.01 mm, gap ±0.008 mm, decenter σ 0.007 mm, tilt ±0.028° and refocus ±0.12 mm in 0.015 mm steps. [Historical replay and smoke log](v22-log.md)
+
+The `lux-selection-v2.0` grader accepts up to 4,096 bytes of strict JSON with exactly one integer field, `starter_id`, and a known local ID. It rejects duplicate keys. Invalid replies earn zero. Nominal failures earn 0.04 × the near-miss score, which is capped at 0.5. Feasible choices earn 0.05 + 0.95 × the fraction of passing builds on the requested phase. Binary success for this brief requires nominal feasibility and at least 62.5% simulated yield. V3.1 uses the [certified-tier reward and separate confirmation endpoint](../SETTINGS.md). [Historical grader](../lux_frontier/v2/grading.py)
+
+Both starter 4 and starter 6 met nominal requirements after refinement. The reconstructed oracle action `{"starter_id": 4}` passed 8/8 construction and 8/8 training builds, for reward 1.0. The eight logged smoke replies all chose starter 6, which passed 3/8 construction and 1/8 training builds, for reward 0.16875 and regret 0.83125. Identical group rewards yielded zero centered advantage. On 128 fresh paired draws, starter 4 passed 108 builds and starter 6 passed 28, even though starter 6 had the higher initial mean MTF (0.574 versus 0.529). All 80 discordant draws favored starter 4. The reconstructed oracle action serves as a grader reference. [Historical Cooke confirmation](v22-log.md#independent-cooke-manufacturing-confirmation) · [Recorded V3.1 training trajectories](../release/evidence/README.md)

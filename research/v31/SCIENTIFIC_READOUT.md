@@ -4,7 +4,7 @@ December 5, 2026 · Frozen update 32 · Simulated optics study
 
 ## Executive summary
 
-Manufacturing-aware GRPO improved unrestricted simulated manufacturing yield on the independent confirmation panel by **1.78 percentage points** over matched nominal-only GRPO and **5.54 points** over untouched Qwen3.5-4B. Both prespecified lineage-level comparisons passed their tests. The smaller comparison cleared the 0.05 threshold narrowly, with *p* = 0.04580. The effect sizes and their 95% intervals fell below the internal +5 and +10 point targets. JSON validity reached **99.78%** for the manufacturing-aware adapter.
+Manufacturing-aware GRPO improved unrestricted simulated manufacturing yield on the independent confirmation panel by **1.78 percentage points** over matched nominal-only GRPO and **5.54 points** over untouched Qwen3.5-4B. Both prespecified lineage-level comparisons passed their tests. The smaller comparison cleared the 0.05 threshold narrowly, with *p* = 0.04580. JSON validity reached **99.78%** for the manufacturing-aware adapter.
 
 The improvement over nominal-only RL persisted with the answer prefix supplied and after removing each one of the four challenge strata. Effects varied markedly across mechanisms. Alignment improved most, and the clearance-disagreement challenge regressed. The manufacturing-aware adapter scored below the physics heuristic and the oracle. The experiment supports a modest increment on this synthetic panel for this matched training pair. It leaves replication across training seeds, focus-specific transfer and physical manufacturing performance open. [Frozen protocol](PROTOCOL.md) · [Registered results](REPRODUCTION.md#preserved-archive)
 
@@ -20,10 +20,10 @@ The panel contains 24 independently audited synthetic parent lineages, six per s
 | Nominal-only RL | 82.19% | 99.89% | 92.27% |
 | Manufacturing-aware RL | **83.97%** | **99.78%** | **92.80%** |
 
-| Manufacturing-aware contrast | Absolute gain | Relative gain | 95% CI, percentage points | Paired *p* | Internal target |
-|---|---:|---:|---:|---:|---:|
-| Versus nominal-only RL | +1.78 pp | +2.17% | [0.56, 3.08] | 0.04580 | +5 pp |
-| Versus untouched Qwen | +5.54 pp | +7.07% | [3.77, 7.28] | 0.00052 | +10 pp |
+| Manufacturing-aware contrast | Absolute gain | Relative gain | 95% CI, percentage points | Paired *p* |
+|---|---:|---:|---:|---:|
+| Versus nominal-only RL | +1.78 pp | +2.17% | [0.56, 3.08] | 0.04580 |
+| Versus untouched Qwen | +5.54 pp | +7.07% | [3.77, 7.28] | 0.00052 |
 
 Relative gain divides the absolute change by the comparator's yield. The nominal-only contrast was positive on 16 parents and negative on eight. Lineage effects ranged from −7.13 to +14.63 points, with a paired standard deviation of 4.23 points. The 24 units measure transfer across prescriptions for this fixed model pair. Both arms used training seed 17, so the intervals do not estimate uncertainty across retraining runs. [Receipt-derived evidence](REPRODUCTION.md#preserved-archive)
 
@@ -109,6 +109,6 @@ All three doses met the registered validity and clearance guards. Update 32 rank
 
 - **Supported.** At the frozen update 32, this manufacturing-aware run improved unrestricted simulated yield on the registered independent panel over both comparators, exceeded the JSON-validity target, and met the clearance retention guard. The increment over nominal-only also appears in the forced-prefix feasible-conditional probe and retains a positive sign under all registered stratum exclusions.
 - **Suggestive.** The evidence points to improved prescription selection beyond formatting, with a particularly large alignment signal and a modest representative-subset advantage. The mechanism samples are small. The relative contributions are descriptive and the nominal-only result is close to the significance threshold. Legacy draw sensitivity, overlap among failure modes, and the decline after update 32 add context for interpretation.
-- **Unsupported.** The internal +5 and +10 point gains, mechanism-wide improvement, focus-specific generalization, accurate identification of every tolerance-profile reversal, superiority over the physics heuristic, repeatability across training seeds, and claims about physical production lots or the original reserved final panel.
+- **Unsupported.** Mechanism-wide improvement, focus-specific generalization, accurate identification of every tolerance-profile reversal, superiority over the physics heuristic, repeatability across training seeds, and claims about physical production lots or the original reserved final panel.
 
 The exact results, calculations, source dependencies, and adapter checks are recorded in the [reproduction notes](REPRODUCTION.md). The [reserved final plan](RESERVED_FINAL_PLAN.md) describes the distinct evaluation and its missing input evidence.

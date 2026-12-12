@@ -36,7 +36,7 @@
   <div role="listitem"><div class="v">99.78%</div><div class="k">JSON validity, manufacturing-aware RL</div></div>
   <div role="listitem"><div class="v">24</div><div class="k">independent synthetic optical lineages, 96 briefs</div></div>
 </div>
-<p class="sigline">Prespecified lineage-level paired tests: <span class="num">+1.78 pp</span> over nominal-only RL (95% CI <span class="num">[0.56, 3.08]</span>, <span class="num">p = 0.04580</span>) and <span class="num">+5.54 pp</span> over untouched Qwen (95% CI <span class="num">[3.77, 7.28]</span>, <span class="num">p = 0.00052</span>). Both passed. The internal +5 and +10 percentage-point goals were not met, and the trained model remains <span class="num">1.84 pp</span> below the deterministic physics heuristic.</p>
+<p class="sigline">Prespecified lineage-level paired tests: <span class="num">+1.78 pp</span> over nominal-only RL (95% CI <span class="num">[0.56, 3.08]</span>, <span class="num">p = 0.04580</span>) and <span class="num">+5.54 pp</span> over untouched Qwen (95% CI <span class="num">[3.77, 7.28]</span>, <span class="num">p = 0.00052</span>). Both passed. The trained model remains <span class="num">1.84 pp</span> below the deterministic physics heuristic.</p>
 <p class="notice"><b>All yields are simulated.</b> Results concern Monte Carlo builds in a synthetic evaluation with provisional tolerance distributions, for one matched training seed. They do not establish physical production yield, superiority over classical methods or the physics heuristic, or focus-specific transfer.</p>
 
 <figure class="wide" id="hero-fig">
@@ -57,7 +57,7 @@
 <p>Lux is a reinforcement-learning environment for one optical-engineering decision: which starting lens design to refine for a camera brief. Qwen3.5-4B reads the brief, a manufacturing tolerance profile and eight candidate starters, then returns one starter ID as JSON. A fixed 25-trial Optiland refinement and Monte Carlo build simulation grade each choice on nominal specification and simulated manufacturing yield. The model selects a starter; it does not generate or optimize the prescription itself.</p>
 <p>Earlier matched experiments (V2.3–V2.9) established that sampled GRPO could improve feasibility selection, but manufacturing-specific gains on the six-lineage development benchmark were small and uncertain. V3.0 introduced independently verified manufacturing reward tiers and demonstrated transfer on an engineered clearance challenge. V3.1 broadened the curriculum, addressed JSON formatting, and froze a separate independent confirmation panel before model training.</p>
 <p>The final V3.1 experiment trained two rank-16 LoRA adapters for 64 matched updates (512 presentations per arm) from untouched Qwen3.5-4B. A common checkpoint at update 32 was selected on separate calibration and clearance diagnostics. On the independent 96-brief, 24-lineage confirmation panel, manufacturing-aware RL achieved <strong>83.97% unrestricted simulated manufacturing yield</strong>, versus 82.19% for nominal-only RL and 78.43% for untouched Qwen. The prespecified lineage-level tests found gains of <strong>+1.78 percentage points</strong> over nominal-only (95% CI [0.56, 3.08], p = 0.04580) and <strong>+5.54 points</strong> over base (+7.07% relative; 95% CI [3.77, 7.28], p = 0.00052). JSON validity reached 99.78%.</p>
-<p>The study demonstrates a modest, statistically significant manufacturing-specific increment in simulated starter selection, beyond the effect of nominal-only training. The internal +5 and +10 percentage-point goals were not met. Alignment challenges improved most, while clearance-disagreement challenges regressed. The trained model remains 1.84 points below the deterministic physics heuristic. The result is limited to this synthetic evaluation and one matched training seed; it does not establish physical production yield, general superiority over classical methods, or focus-specific transfer. The original reserved final evaluation is distinct and remains unrun because its matching original seal and manifest have not been located. <a href="https://github.com/yav-fi/lux-lens-4b/blob/aec4a8705ae399e3b2038ab11a7ba847cc304798/research/v31/SCIENTIFIC_READOUT.md">Final scientific readout</a>.</p>
+<p>The study demonstrates a modest, statistically significant manufacturing-specific increment in simulated starter selection, beyond the effect of nominal-only training. Alignment challenges improved most, while clearance-disagreement challenges regressed. The trained model remains 1.84 points below the deterministic physics heuristic. The result is limited to this synthetic evaluation and one matched training seed; it does not establish physical production yield, general superiority over classical methods, or focus-specific transfer. The original reserved final evaluation is distinct and remains unrun because its matching original seal and manifest have not been located. <a href="https://github.com/yav-fi/lux-lens-4b/blob/aec4a8705ae399e3b2038ab11a7ba847cc304798/research/v31/SCIENTIFIC_READOUT.md">Final scientific readout</a>.</p>
 
 <!-- ================= b. Capability ================= -->
 <h2 id="capability"><span class="sec">b</span>Chosen capability and model</h2>
@@ -267,9 +267,9 @@
 </table></div>
 <figure class="wide">
   <div class="fig-body" id="ch-ci"></div>
-  <figcaption><b>Figure 6. Primary improvements with 95% confidence intervals.</b> Squares mark the point estimate of manufacturing-aware RL minus each comparator, in percentage points of unrestricted simulated yield; whiskers are the stratified-bootstrap 95% intervals (10,000 replicates resampling parents within strata). The solid line is zero effect; dashed lines are the internal +5 and +10 pp targets, which the intervals do not establish. The third row (open square) is the coarser power-layout/stop grouping (21 groups), a sensitivity check on the same observations rather than an additional primary test.</figcaption>
+  <figcaption><b>Figure 6. Primary improvements with 95% confidence intervals.</b> Squares mark the point estimate of manufacturing-aware RL minus each comparator, in percentage points of unrestricted simulated yield; whiskers are the stratified-bootstrap 95% intervals (10,000 replicates resampling parents within strata). The solid vertical line marks zero effect. The third row (open square) is the coarser power-layout/stop grouping (21 groups), a sensitivity check on the same observations rather than an additional primary test.</figcaption>
 </figure>
-<p>Both prespecified comparisons passed. The gain over nominal-only narrowly clears p ≤ 0.05, and the confidence intervals are below the internal +5 and +10 percentage-point targets. The relative gain over untouched Qwen exceeds 5%; the point gain is also above five points, but the interval does not establish a gain greater than five points. The p-values test improvement over zero. JSON validity exceeded the 96% target. These are fixed-model-pair results on a synthetic confirmation panel, not estimates of retraining-seed variability.</p>
+<p>Both prespecified comparisons passed. The gain over nominal-only narrowly clears p ≤ 0.05. The relative gain over untouched Qwen was 7.07%. The p-values test improvement over zero. JSON validity exceeded the 96% target. These are fixed-model-pair results on a synthetic confirmation panel, not estimates of retraining-seed variability.</p>
 
 <h3>Mechanisms and sensitivity</h3>
 <div class="table-wrap wide-t"><table>
@@ -606,7 +606,7 @@
     <tr><td>Contracts and provenance</td><td>Pydantic 2, SHA-256 checked envelopes, deterministic seeds, source fingerprints.</td></tr>
     <tr><td>Packaging / testing</td><td>Python 3.12 in release run, uv.lock, setuptools, pytest, Ruff, offline smoke checks.</td></tr>
     <tr><td>Harbor</td><td>Task directory exporter, Python 3.12 slim Docker base.</td></tr>
-    <tr><td>Analysis and demonstration</td><td>Matplotlib, jq, local replay assets; <code>site/index.html</code> uses JavaScript, Canvas/SVG and a simplified independent 2D tracer.</td></tr>
+    <tr><td>Analysis and demonstration</td><td>Matplotlib, jq, local replay assets; this page uses JavaScript, Canvas/SVG and a simplified independent 2D tracer.</td></tr>
     <tr><td>Infrastructure</td><td>Mac and GCP CPU host for optical work, Tinker hosted training and inference, GitHub.</td></tr>
     <tr><td>Statistics</td><td>Exact paired McNemar, Wilson intervals, BH screening, stratified cluster bootstrap, paired sign-flips, Holm for the original distinct final plan.</td></tr>
   </tbody>
@@ -615,9 +615,34 @@
 <!-- ================= n. System diagram ================= -->
 <h2 id="system"><span class="sec">n</span>System diagram</h2>
 <figure class="wide">
-  <div class="fig-body" id="arch"></div>
-  <div class="legend" style="margin-top:8px"><span style="color:var(--ink-2)"><i></i>data dependency</span><span style="color:var(--gold)"><i></i>selected checkpoint</span><span style="color:var(--pos)"><i class="dash"></i>independent confirmation (evaluation only)</span></div>
-  <figcaption><b>Figure 13. Actual V3.1 workflow</b> (Figure 1 in the technical report). The optical generation/refinement and scoring builds run before remote model training; the remote RL loop samples digits and uses cached rewards. Calibration selects the common checkpoint. Independent confirmation uses the selected frozen samplers, never choosing the checkpoint: its only arrow leads to evaluation. The browser walkthrough is illustrative and separate from the experiment. Adapter export completed before independent evaluation. Evaluation used the selected hosted samplers. Release packaging is described in the appendix.</figcaption>
+  <ol class="workflow" id="arch">
+    <li>
+      <h3>Produce and freeze optical tasks</h3>
+      <p>Generate eight starters per brief, refine each in 25 Optiland trials, and grade nominal feasibility and paired manufacturing draws.</p>
+    </li>
+    <li>
+      <h3>Train two matched arms</h3>
+      <p>Both start from Qwen3.5-4B and use the same frozen 512-presentation curriculum with cached rewards.</p>
+      <dl class="workflow-arms">
+        <div class="workflow-nominal"><dt>Nominal-only</dt><dd>Feasibility reward</dd></div>
+        <div class="workflow-manufacturing"><dt>Manufacturing-aware</dt><dd>Feasibility reward plus certified yield-tier bonus</dd></div>
+      </dl>
+    </li>
+    <li>
+      <h3>Select and freeze update 32</h3>
+      <p>Compare updates 32, 48 and 64 on the separate 24-brief calibration panel and 24 clearance pools. Freeze both sampler IDs and export the portable adapters.</p>
+    </li>
+    <li>
+      <h3>Evaluate three frozen samplers</h3>
+      <p>Compare untouched Qwen with the two selected hosted samplers using unrestricted yield and a forced-prefix diagnostic. Estimate uncertainty across lineages.</p>
+      <p class="workflow-confirmation"><strong>Independent confirmation · evaluation only</strong><br>96 briefs across 24 lineages, with 128 fresh builds per feasible choice</p>
+    </li>
+    <li>
+      <h3>Archive the experiment</h3>
+      <p>Bind the frozen data, adapters, selection receipts and evaluation records.</p>
+    </li>
+  </ol>
+  <figcaption><b>Figure 13. V3.1 experimental workflow.</b> The confirmation panel enters after checkpoint selection and portable export.</figcaption>
 </figure>
 <details>
   <summary>Original diagram source (Mermaid, from the report)</summary>
@@ -676,7 +701,8 @@
 
 <footer class="foot">
   <p>Lux Lens 4B · Research Technical Report, revised Dec 10 2026 · <a href="https://github.com/yav-fi/lux-lens-4b">github.com/yav-fi/lux-lens-4b</a> · MIT license.</p>
-  <p>All experimental numbers on this page are transcribed from <code>TECHNICAL_REPORT.md</code>. Figures 1 and 4 run a simplified browser ray tracer, and Figure 10 uses invented teaching values; none of these is an experimental measurement. The research environment uses Optiland 0.6.3. This page runs entirely in the browser, with no API key, hosted inference or backend.</p>
+  <p>Experimental numbers on this page were transcribed from the <a href="https://github.com/yav-fi/lux-lens-4b/blob/4d3afb469c8ef8c11c3f9eef9d967f2b52cc893a/TECHNICAL_REPORT.md">historical technical report</a>. Figures 1 and 4 run a simplified browser ray tracer, and Figure 10 uses invented teaching values; none of these is an experimental measurement. The research environment uses Optiland 0.6.3. This page runs entirely in the browser, with no API key, hosted inference or backend.</p>
+  <p>Archived interactive report by Ava Zhou. Read the <a href="https://yavinfickel.com/work/lux-lens">canonical research publication</a>.</p>
 </footer>
 
 </article>

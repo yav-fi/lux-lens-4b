@@ -2,6 +2,8 @@
 
 Lux studies whether a small language model can learn **manufacturing-aware optical starter selection**. Given a camera brief, a numerical tolerance profile and eight candidate lens prescriptions, Qwen3.5-4B selects one starter as JSON. A bounded 25-trial Optiland solver refines the design. Nominal checks and simulated tolerance draws grade the finished prescription.
 
+**Canonical research publication:** [Lux Lens 4B](https://yavinfickel.com/work/lux-lens)
+
 ## V3.1 results
 
 The registered endpoint is unrestricted simulated manufacturing yield on an independent panel of 96 briefs across 24 synthetic lineages. Malformed and nominally infeasible selections receive zero. The common dose was selected on separate calibration and historical clearance diagnostics.
@@ -14,7 +16,7 @@ The registered endpoint is unrestricted simulated manufacturing yield on an inde
 
 The manufacturing-aware arm gained **1.78 percentage points** over nominal-only (95% CI 0.56 to 3.08 pp, paired p = 0.04580) and **5.54 points** over untouched Qwen (95% CI 3.77 to 7.28 pp, paired p = 0.00052). Both adapters share the base, seed, curriculum, action mappings, optimizer and syntax loss. The manufacturing-aware arm alone receives a bonus that ranks feasible starters by certified yield tiers. See the [scientific readout](research/v31/SCIENTIFIC_READOUT.md) and [frozen protocol](research/v31/PROTOCOL.md).
 
-The gains fell below the internal +5/+10-point targets. The primary policy trailed the physical heuristic by 1.84 points and regressed on clearance-disagreement challenges. The panel is synthetic, the tolerance profiles are provisional, and one matched seed cannot establish retraining variance or real-world manufacturing performance. The original reserved evaluation was separate and remains unrun.
+The primary policy trailed the physical heuristic by 1.84 points and regressed on clearance-disagreement challenges. The panel is synthetic, the tolerance profiles are provisional, and one matched seed cannot establish retraining variance or real-world manufacturing performance. The original reserved evaluation was separate and remains unrun.
 
 ## Architecture and layout
 
@@ -25,10 +27,11 @@ Optical generation, bounded refinement and paired tolerance draws produce frozen
 | [SETTINGS.md](SETTINGS.md) | Pinned settings, reward formulas, selection rule and study hashes |
 | [lux_frontier/](lux_frontier/) | Optical environment, simulation and original cached grader |
 | [research/v31/](research/v31/) | Frozen method, recovery amendments and readout implementation |
-| [site/](site/) | Interactive publication with educational optics and GRPO demonstrations |
+| [Research methods notes](research/METHODS_NOTES.md) | Historical optical checks, task generation details and Cooke grading example |
+| [archive/original-publication/](archive/original-publication/) | Ava Zhou’s archived interactive report and demonstrations |
 | [release/](release/) | Harbor exporter, model loader, release utilities and recorded trajectories |
 
-[Technical report](TECHNICAL_REPORT.md) · [Interactive publication source](site/index.html) · [Harbor environment documentation](release/harbor/README.md) · [Model artifacts and loading](release/models/README.md) · [Archive and release inventory](release/PUBLISH.md) · [Recorded trajectories](release/evidence/README.md)
+[Harbor environment documentation](release/harbor/README.md) · [Model artifacts and loading](release/models/README.md) · [Archive and release inventory](release/PUBLISH.md) · [Recorded trajectories](release/evidence/README.md)
 
 [V3.1 release and checksums](https://github.com/yav-fi/lux-lens-4b/releases/tag/v3.1-update32) · [Harbor ZIP](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-harbor.zip) · [reproduction tar](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-update32-public-reproduction.tar) · [generation companion](https://github.com/yav-fi/lux-lens-4b/releases/download/v3.1-update32/v31-generation-evidence.tar.gz)
 

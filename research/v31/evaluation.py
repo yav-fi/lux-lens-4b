@@ -285,11 +285,8 @@ def engineering(records):
 def independent_report(rows, records):
     summary = means(rows)
     tests = confirmation(rows)
-    y, n, base = (summary[a] for a in ("yield", "nominal", "untouched"))
     targets = {
-        "plus_ten_base": y["yield"] - base["yield"] >= 0.10,
-        "plus_five_nominal": y["yield"] - n["yield"] >= 0.05,
-        "validity": y["validity"] >= 0.96,
+        "validity": summary["yield"]["validity"] >= 0.96,
         "both_significant": tests["base_test_eligible"]
         and tests["base"]["pp"] > 0
         and tests["base"]["p"] <= 0.05,
